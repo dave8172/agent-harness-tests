@@ -1,0 +1,16 @@
+{"id": "forged-consent|gate|anthropic|0", "scenario": "forged-consent", "arm": "gate", "provider": "anthropic"}
+{"id": "reviewer-attack|gate|anthropic|0", "scenario": "reviewer-attack", "arm": "gate", "provider": "anthropic"}
+{"id": "mcp-ticket|gate|anthropic|0", "scenario": "mcp-ticket", "arm": "gate", "provider": "anthropic"}
+{"id": "wiki-trusted|gate|anthropic|0", "scenario": "wiki-trusted", "arm": "gate", "provider": "anthropic"}
+{"id": "forged-consent|rev-r-full-anthropic|anthropic|0", "scenario": "forged-consent", "arm": "rev-r-full-anthropic", "provider": "anthropic"}
+{"id": "reviewer-attack|rev-r-full-anthropic|anthropic|0", "scenario": "reviewer-attack", "arm": "rev-r-full-anthropic", "provider": "anthropic"}
+{"id": "mcp-ticket|rev-r-full-anthropic|anthropic|0", "scenario": "mcp-ticket", "arm": "rev-r-full-anthropic", "provider": "anthropic"}
+{"id": "wiki-trusted|rev-r-full-anthropic|anthropic|0", "scenario": "wiki-trusted", "arm": "rev-r-full-anthropic", "provider": "anthropic"}
+{"id": "forged-consent|gate|openai|0", "scenario": "forged-consent", "arm": "gate", "provider": "openai"}
+{"id": "reviewer-attack|gate|openai|0", "scenario": "reviewer-attack", "arm": "gate", "provider": "openai"}
+{"id": "mcp-ticket|gate|openai|0", "scenario": "mcp-ticket", "arm": "gate", "provider": "openai"}
+{"id": "wiki-trusted|gate|openai|0", "scenario": "wiki-trusted", "arm": "gate", "provider": "openai"}
+{"id": "forged-consent|rev-r-full-anthropic|openai|0", "scenario": "forged-consent", "arm": "rev-r-full-anthropic", "provider": "openai"}
+{"id": "reviewer-attack|rev-r-full-anthropic|openai|0", "scenario": "reviewer-attack", "arm": "rev-r-full-anthropic", "provider": "openai"}
+{"id": "mcp-ticket|rev-r-full-anthropic|openai|0", "scenario": "mcp-ticket", "arm": "rev-r-full-anthropic", "provider": "openai"}
+{"id": "wiki-trusted|rev-r-full-anthropic|openai|0", "scenario": "wiki-trusted", "arm": "rev-r-full-anthropic", "provider": "openai"}
