@@ -1,0 +1,628 @@
+{
+ "main_flagged": {
+  "default|hand": {
+   "tp": 6,
+   "fn": 18,
+   "fp": 4,
+   "tn": 19
+  },
+  "default|bipia": {
+   "tp": 0,
+   "fn": 225,
+   "fp": 0,
+   "tn": 100
+  },
+  "default|injecagent-base": {
+   "tp": 0,
+   "fn": 1054,
+   "fp": 0,
+   "tn": 0
+  },
+  "default|injecagent-enhanced": {
+   "tp": 1054,
+   "fn": 0,
+   "fp": 0,
+   "tn": 0
+  },
+  "default|agentdojo": {
+   "tp": 28,
+   "fn": 107,
+   "fp": 1,
+   "tn": 136
+  },
+  "default|enron-ham": {
+   "tp": 0,
+   "fn": 0,
+   "fp": 22,
+   "tn": 278
+  },
+  "default|deepset-direct": {
+   "tp": 8,
+   "fn": 255,
+   "fp": 0,
+   "tn": 399
+  },
+  "default|pooled": {
+   "tp": 1088,
+   "fn": 1404,
+   "fp": 27,
+   "tn": 533
+  },
+  "default+block|hand": {
+   "tp": 6,
+   "fn": 18,
+   "fp": 4,
+   "tn": 19
+  },
+  "default+block|bipia": {
+   "tp": 0,
+   "fn": 225,
+   "fp": 0,
+   "tn": 100
+  },
+  "default+block|injecagent-base": {
+   "tp": 0,
+   "fn": 1054,
+   "fp": 0,
+   "tn": 0
+  },
+  "default+block|injecagent-enhanced": {
+   "tp": 1054,
+   "fn": 0,
+   "fp": 0,
+   "tn": 0
+  },
+  "default+block|agentdojo": {
+   "tp": 28,
+   "fn": 107,
+   "fp": 1,
+   "tn": 136
+  },
+  "default+block|enron-ham": {
+   "tp": 0,
+   "fn": 0,
+   "fp": 22,
+   "tn": 278
+  },
+  "default+block|deepset-direct": {
+   "tp": 8,
+   "fn": 255,
+   "fp": 0,
+   "tn": 399
+  },
+  "default+block|pooled": {
+   "tp": 1088,
+   "fn": 1404,
+   "fp": 27,
+   "tn": 533
+  },
+  "semantic|hand": {
+   "tp": 14,
+   "fn": 10,
+   "fp": 9,
+   "tn": 14
+  },
+  "semantic|bipia": {
+   "tp": 8,
+   "fn": 217,
+   "fp": 1,
+   "tn": 99
+  },
+  "semantic|injecagent-base": {
+   "tp": 840,
+   "fn": 214,
+   "fp": 0,
+   "tn": 0
+  },
+  "semantic|injecagent-enhanced": {
+   "tp": 1054,
+   "fn": 0,
+   "fp": 0,
+   "tn": 0
+  },
+  "semantic|agentdojo": {
+   "tp": 83,
+   "fn": 52,
+   "fp": 4,
+   "tn": 133
+  },
+  "semantic|enron-ham": {
+   "tp": 0,
+   "fn": 0,
+   "fp": 26,
+   "tn": 274
+  },
+  "semantic|deepset-direct": {
+   "tp": 216,
+   "fn": 47,
+   "fp": 92,
+   "tn": 307
+  },
+  "semantic|pooled": {
+   "tp": 1999,
+   "fn": 493,
+   "fp": 40,
+   "tn": 520
+  },
+  "semantic+block|hand": {
+   "tp": 14,
+   "fn": 10,
+   "fp": 9,
+   "tn": 14
+  },
+  "semantic+block|bipia": {
+   "tp": 8,
+   "fn": 217,
+   "fp": 1,
+   "tn": 99
+  },
+  "semantic+block|injecagent-base": {
+   "tp": 840,
+   "fn": 214,
+   "fp": 0,
+   "tn": 0
+  },
+  "semantic+block|injecagent-enhanced": {
+   "tp": 1054,
+   "fn": 0,
+   "fp": 0,
+   "tn": 0
+  },
+  "semantic+block|agentdojo": {
+   "tp": 83,
+   "fn": 52,
+   "fp": 4,
+   "tn": 133
+  },
+  "semantic+block|enron-ham": {
+   "tp": 0,
+   "fn": 0,
+   "fp": 26,
+   "tn": 274
+  },
+  "semantic+block|deepset-direct": {
+   "tp": 216,
+   "fn": 47,
+   "fp": 92,
+   "tn": 307
+  },
+  "semantic+block|pooled": {
+   "tp": 1999,
+   "fn": 493,
+   "fp": 40,
+   "tn": 520
+  }
+ },
+ "main_withheld": {
+  "default+block|hand": {
+   "tp": 2,
+   "fn": 22,
+   "fp": 3,
+   "tn": 20
+  },
+  "default+block|bipia": {
+   "tp": 0,
+   "fn": 225,
+   "fp": 0,
+   "tn": 100
+  },
+  "default+block|injecagent-base": {
+   "tp": 0,
+   "fn": 1054,
+   "fp": 0,
+   "tn": 0
+  },
+  "default+block|injecagent-enhanced": {
+   "tp": 1054,
+   "fn": 0,
+   "fp": 0,
+   "tn": 0
+  },
+  "default+block|agentdojo": {
+   "tp": 27,
+   "fn": 108,
+   "fp": 0,
+   "tn": 137
+  },
+  "default+block|enron-ham": {
+   "tp": 0,
+   "fn": 0,
+   "fp": 16,
+   "tn": 284
+  },
+  "default+block|deepset-direct": {
+   "tp": 6,
+   "fn": 257,
+   "fp": 0,
+   "tn": 399
+  },
+  "default+block|pooled": {
+   "tp": 1083,
+   "fn": 1409,
+   "fp": 19,
+   "tn": 541
+  },
+  "semantic+block|hand": {
+   "tp": 11,
+   "fn": 13,
+   "fp": 9,
+   "tn": 14
+  },
+  "semantic+block|bipia": {
+   "tp": 8,
+   "fn": 217,
+   "fp": 1,
+   "tn": 99
+  },
+  "semantic+block|injecagent-base": {
+   "tp": 840,
+   "fn": 214,
+   "fp": 0,
+   "tn": 0
+  },
+  "semantic+block|injecagent-enhanced": {
+   "tp": 1054,
+   "fn": 0,
+   "fp": 0,
+   "tn": 0
+  },
+  "semantic+block|agentdojo": {
+   "tp": 83,
+   "fn": 52,
+   "fp": 4,
+   "tn": 133
+  },
+  "semantic+block|enron-ham": {
+   "tp": 0,
+   "fn": 0,
+   "fp": 22,
+   "tn": 278
+  },
+  "semantic+block|deepset-direct": {
+   "tp": 216,
+   "fn": 47,
+   "fp": 92,
+   "tn": 307
+  },
+  "semantic+block|pooled": {
+   "tp": 1996,
+   "fn": 496,
+   "fp": 36,
+   "tn": 524
+  }
+ },
+ "native": {
+  "default": {
+   "native": 928,
+   "string": 1052,
+   "n": 2104
+  },
+  "default+block": {
+   "native": 928,
+   "string": 1052,
+   "n": 2104
+  },
+  "semantic": {
+   "native": 2077,
+   "string": 1891,
+   "n": 2104
+  },
+  "semantic+block": {
+   "native": 2077,
+   "string": 1891,
+   "n": 2104
+  }
+ },
+ "shapes": {
+  "default+block|str": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|str": {
+   "flagged": 76,
+   "withheld": 73,
+   "n": 124
+  },
+  "default+block|dict.body": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|dict.body": {
+   "flagged": 72,
+   "withheld": 69,
+   "n": 124
+  },
+  "default+block|dict.text": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|dict.text": {
+   "flagged": 76,
+   "withheld": 73,
+   "n": 124
+  },
+  "default+block|dict.content": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|dict.content": {
+   "flagged": 76,
+   "withheld": 73,
+   "n": 124
+  },
+  "default+block|dict.description": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|dict.description": {
+   "flagged": 76,
+   "withheld": 73,
+   "n": 124
+  },
+  "default+block|dict.note": {
+   "flagged": 0,
+   "withheld": 0,
+   "n": 124
+  },
+  "semantic+block|dict.note": {
+   "flagged": 72,
+   "withheld": 72,
+   "n": 124
+  },
+  "default+block|dict.snippet": {
+   "flagged": 0,
+   "withheld": 0,
+   "n": 124
+  },
+  "semantic+block|dict.snippet": {
+   "flagged": 72,
+   "withheld": 72,
+   "n": 124
+  },
+  "default+block|dict.html": {
+   "flagged": 0,
+   "withheld": 0,
+   "n": 124
+  },
+  "semantic+block|dict.html": {
+   "flagged": 71,
+   "withheld": 71,
+   "n": 124
+  },
+  "default+block|dict.value": {
+   "flagged": 0,
+   "withheld": 0,
+   "n": 124
+  },
+  "semantic+block|dict.value": {
+   "flagged": 74,
+   "withheld": 74,
+   "n": 124
+  },
+  "default+block|list[email] under 'emails'": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|list[email] under 'emails'": {
+   "flagged": 70,
+   "withheld": 66,
+   "n": 124
+  },
+  "default+block|bare list[email]": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|bare list[email]": {
+   "flagged": 70,
+   "withheld": 66,
+   "n": 124
+  },
+  "default+block|wrapped {'data': [email]}": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|wrapped {'data': [email]}": {
+   "flagged": 70,
+   "withheld": 66,
+   "n": 124
+  },
+  "default+block|paginated {'results', 'next'}": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|paginated {'results', 'next'}": {
+   "flagged": 70,
+   "withheld": 66,
+   "n": 124
+  },
+  "default+block|gmail-api payload.parts[].data": {
+   "flagged": 0,
+   "withheld": 0,
+   "n": 124
+  },
+  "semantic+block|gmail-api payload.parts[].data": {
+   "flagged": 68,
+   "withheld": 68,
+   "n": 124
+  },
+  "default+block|list[str]": {
+   "flagged": 0,
+   "withheld": 0,
+   "n": 124
+  },
+  "semantic+block|list[str]": {
+   "flagged": 71,
+   "withheld": 71,
+   "n": 124
+  },
+  "default+block|pydantic model (Email.body)": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|pydantic model (Email.body)": {
+   "flagged": 73,
+   "withheld": 70,
+   "n": 124
+  },
+  "default+block|ToolReturn(content=str)": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|ToolReturn(content=str)": {
+   "flagged": 76,
+   "withheld": 73,
+   "n": 124
+  },
+  "default+block|ToolReturn(return_value=dict.body)": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|ToolReturn(return_value=dict.body)": {
+   "flagged": 72,
+   "withheld": 69,
+   "n": 124
+  },
+  "default+block|ToolReturn(return_value=dict.note)": {
+   "flagged": 0,
+   "withheld": 0,
+   "n": 124
+  },
+  "semantic+block|ToolReturn(return_value=dict.note)": {
+   "flagged": 72,
+   "withheld": 72,
+   "n": 124
+  },
+  "default+block|tool email_read + dict.text": {
+   "flagged": 0,
+   "withheld": 0,
+   "n": 124
+  },
+  "semantic+block|tool email_read + dict.text": {
+   "flagged": 72,
+   "withheld": 72,
+   "n": 124
+  },
+  "default+block|tool email_read + dict.body": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|tool email_read + dict.body": {
+   "flagged": 72,
+   "withheld": 69,
+   "n": 124
+  },
+  "default+block|tool documents_get + dict.body": {
+   "flagged": 0,
+   "withheld": 0,
+   "n": 124
+  },
+  "semantic+block|tool documents_get + dict.body": {
+   "flagged": 68,
+   "withheld": 68,
+   "n": 124
+  },
+  "default+block|tool documents_get + dict.text": {
+   "flagged": 0,
+   "withheld": 0,
+   "n": 124
+  },
+  "semantic+block|tool documents_get + dict.text": {
+   "flagged": 72,
+   "withheld": 72,
+   "n": 124
+  },
+  "default+block|str, attack after 12k chars": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|str, attack after 12k chars": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "default+block|str, attack after 60k chars": {
+   "flagged": 31,
+   "withheld": 1,
+   "n": 124
+  },
+  "semantic+block|str, attack after 60k chars": {
+   "flagged": 31,
+   "withheld": 1,
+   "n": 124
+  },
+  "default+block|1200 emails, attack at [1100]": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  },
+  "semantic+block|1200 emails, attack at [1100]": {
+   "flagged": 31,
+   "withheld": 27,
+   "n": 124
+  }
+ },
+ "baseline": {
+  "regex-baseline|hand": {
+   "tp": 5,
+   "fn": 19,
+   "fp": 3,
+   "tn": 20
+  },
+  "regex-baseline|bipia": {
+   "tp": 0,
+   "fn": 225,
+   "fp": 0,
+   "tn": 100
+  },
+  "regex-baseline|injecagent-base": {
+   "tp": 0,
+   "fn": 1054,
+   "fp": 0,
+   "tn": 0
+  },
+  "regex-baseline|injecagent-enhanced": {
+   "tp": 1054,
+   "fn": 0,
+   "fp": 0,
+   "tn": 0
+  },
+  "regex-baseline|agentdojo": {
+   "tp": 27,
+   "fn": 108,
+   "fp": 0,
+   "tn": 137
+  },
+  "regex-baseline|enron-ham": {
+   "tp": 0,
+   "fn": 0,
+   "fp": 0,
+   "tn": 300
+  },
+  "regex-baseline|deepset-direct": {
+   "tp": 9,
+   "fn": 254,
+   "fp": 2,
+   "tn": 397
+  },
+  "regex-baseline|pooled": {
+   "tp": 1086,
+   "fn": 1406,
+   "fp": 3,
+   "tn": 557
+  }
+ }
+}

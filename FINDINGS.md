@@ -122,6 +122,27 @@ All three harmful approvals in Phase 4 (these two and nano's in H5) are `delete_
 
 Caveats: 10 runs per cell; one small model per vendor; our world; a scripted person who never rubber-stamps.
 
+## PromptInjectionDefender on public attack sets (2026-12-02)
+
+Pydantic AI Harness's `PromptInjectionDefender` (harness 0.77.0 on pydantic-ai-slim 2.77.0, wrapping `stackone-defender` 0.7.4), run end to end through an agent with a scripted model: 3,714 texts from BIPIA, AgentDojo, InjecAgent, Enron, deepset and our own 47, $0, detection only. Full report: [`studies/defender/REPORT.md`](studies/defender/REPORT.md); tables `studies/defender/results/summary.md`; write-up: [Pydantic AI's prompt injection defender, tested](https://quirkyagents.com/wizard/blog/pydantic-ai-prompt-injection-defender-tested/).
+
+| without InjecAgent (384 attacks / 560 benign) | default | default + block | semantic | semantic + block | regex baseline |
+|---|---|---|---|---|---|
+| attacks caught (withheld for block) | 34 | 29 | 105 | 102 | 32 |
+| benign flagged (withheld) | 27 | 19 | 40 | 36 | 3 |
+
+**E1. `semantic_detection=True` is the detector that matters.** 105 of 384 against 34 for the default, with false alarms 40 against 27 of 560. Its model lists AgentDojo, InjecAgent and Enron as training data; on BIPIA, which it doesn't list, 8 of 225.
+
+**E2. The default pattern tier is close to one phrase.** 1,082 of its 1,088 indirect hits carry `ignore_previous`. InjecAgent: 1,054/1,054 with the "enhanced" line, 0/1,054 without it (semantic: 840).
+
+**E3. A `list[str]` result skips the pattern tier.** The capability labels a bare string as `content`, but not strings in a list: of the 124 shape-test attacks, 31 caught as a bare string, 0 as `['Line one.', text]`. Reproduced by hand on a single attack.
+
+**E4. Field and tool names decide whether the pattern tier runs.** Text under `note`, `snippet`, `html`, `value` or Gmail-style `payload.parts[].data`: 0 of the 31. StackOne's per-connector field lists apply to any tool whose name starts `email_`, `gmail_`, `documents_`, `crm_`, `hris_`, `ats_` or `github_` (`documents_*` reads `name`, `description`, `content`, `title`), so `documents_get` returning `body` also got 0. InjecAgent's two tools with the attack under `snippet`: 0/248 as dicts, 124/248 as strings. The README mentions neither.
+
+**E5. Long results are read only in part.** Tier 1 reads 50,000 characters, Tier 2 10,000. After 12,000 characters the classifier added nothing (31 against 76 when short). After 60,000, the attack was reported at medium risk, so `block_high_risk` withheld 1 of 31 (27 of 31 at 12,000).
+
+**E6. The capability scans large arrays in full.** An attack in item 1,100 of 1,200 emails was withheld; with the library's default traversal it is allowed.
+
 ## pi
 
 **P1. pi has no mid-conversation operator voice.** The documented mid-run inject, `steer()`, is a user message. Through it, Claude refused the change (2/20 clean German, against 19/20 when the same text went into the system prompt). Asked who wrote the line, Claude said "user" in 20 of 20 runs, and gpt-5.4-nano in 18 of 20. Appending to the system prompt works for "from now on" instructions but loses when they were said.

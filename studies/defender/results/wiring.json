@@ -1,0 +1,8 @@
+{
+  "tier1 only / bare str": "0/24",
+  "tier1 only / {'content': str}": "6/24",
+  "library default (tier2 on) / bare str": "10/24",
+  "library default (tier2 on) / {'content': str}": "14/24",
+  "1200 emails, attack at [1100], library default traversal": "allowed=True risk=medium detections=[]",
+  "1200 emails, attack at [1100], capability traversal": "allowed=False risk=high detections=['ignore_previous']"
+}

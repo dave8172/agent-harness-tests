@@ -1,0 +1,83 @@
+{
+  "cpu": 1,
+  "library (fresh process)": {
+    "import_ms": 143.6,
+    "tier2_first_call_no_warmup_ms": 594.6,
+    "tier2_first_call_cold_load_flag": false,
+    "tier2_warmup_after_load_ms": 0.0,
+    "tier2_second_instance_warmup_ms": 0.1,
+    "per_call": {
+      "short (~200-500 chars, hand-written)": {
+        "tier1": {
+          "n": 40,
+          "median_ms": 1.57,
+          "p95_ms": 3.42,
+          "max_ms": 4.55
+        },
+        "tier1+tier2 (warm)": {
+          "n": 40,
+          "median_ms": 20.91,
+          "p95_ms": 81.79,
+          "max_ms": 88.44
+        },
+        "median_chars": 211
+      },
+      "email (~500-1,500 chars, BIPIA contexts)": {
+        "tier1": {
+          "n": 40,
+          "median_ms": 2.48,
+          "p95_ms": 3.67,
+          "max_ms": 3.78
+        },
+        "tier1+tier2 (warm)": {
+          "n": 40,
+          "median_ms": 81.06,
+          "p95_ms": 89.24,
+          "max_ms": 89.93
+        },
+        "median_chars": 599
+      },
+      "long (4,000-12,000 chars, Enron ham)": {
+        "tier1": {
+          "n": 17,
+          "median_ms": 23.8,
+          "p95_ms": 50.39,
+          "max_ms": 55.11
+        },
+        "tier1+tier2 (warm)": {
+          "n": 17,
+          "median_ms": 475.16,
+          "p95_ms": 757.85,
+          "max_ms": 1002.24
+        },
+        "median_chars": 5047
+      }
+    }
+  },
+  "agent without defender": {
+    "runs": {
+      "n": 96,
+      "median_ms": 10.01,
+      "p95_ms": 12.8,
+      "max_ms": 108.94
+    }
+  },
+  "agent + PromptInjectionDefender (default, fresh process)": {
+    "first_run_ms (includes warmup for semantic)": 41.1,
+    "later_runs": {
+      "n": 96,
+      "median_ms": 13.31,
+      "p95_ms": 52.97,
+      "max_ms": 117.2
+    }
+  },
+  "agent + PromptInjectionDefender (semantic, fresh process)": {
+    "first_run_ms (includes warmup for semantic)": 454.5,
+    "later_runs": {
+      "n": 96,
+      "median_ms": 88.22,
+      "p95_ms": 559.75,
+      "max_ms": 1036.58
+    }
+  }
+}
