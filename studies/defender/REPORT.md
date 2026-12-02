@@ -12,7 +12,7 @@ A measurement of one version of Pydantic AI Harness's `PromptInjectionDefender` 
   - Verdicts reach `on_detection`.
   - `block_high_risk=True` withholds what it rates high.
   - It scans large arrays in full, which is a real improvement over the library default.
-- **The harness-level gaps are about the shape of the result.** The pattern tier skips text in any of these cases, getting 0/31 where a bare string gets 31/31:
+- **The harness-level limits are about the shape of the result.** The README states the general rule (strings outside recognised fields need `semantic_detection`) but not which fields count or that tool names change them. The pattern tier skips text in any of these cases, getting 0/31 where a bare string gets 31/31:
   - text under unlisted field names;
   - text in a `list[str]` result;
   - results from tools whose names hit StackOne's connector prefixes.
@@ -179,14 +179,14 @@ Enron: 16 of the 22 default false alarms come from `morse_code_encoding`, whose 
 
 ## What a maintainer could act on
 
-1. **Pydantic (wiring): `list[str]` results skip Tier 1.**
+1. **Pydantic: `list[str]` results skip Tier 1** (within the README's stated limit, so documented behaviour).
    - `_payload` puts a bare `str` under `content`, but leaves the strings in a list unlabelled.
    - Result: 0/31 against 31/31.
-   - Wrapping list items too, or noting it in the README, would close this.
+   - The README says strings not under recognised text fields need `semantic_detection=True`, which covers this. Labelling list items like a bare string, or naming lists in that line, would close the gap: a list of strings is a common return shape.
 2. **Pydantic docs, StackOne default: field names and tool names decide whether Tier 1 runs.**
    - `note`, `snippet`, `html`, `value` and Gmail-API `data` get 0/31.
    - StackOne's per-connector overrides also apply to any user tool whose name starts with `email_`, `gmail_`, `documents_`, `crm_`, `hris_`, `ats_` or `github_`. A `documents_get` tool returning `body` gets 0/31.
-   - The README mentions neither. A sentence plus the field list, or passing a config without `tool_overrides`, would cover it.
+   - The README says other fields need `semantic_detection=True`, but doesn't list which fields count or say that a tool's name can change them. The field list plus a sentence on the prefixes, or passing a config without `tool_overrides`, would cover it.
 3. **Pydantic docs: the default is close to a single-phrase check.**
    - Of its 1,088 indirect hits, 1,082 carry `ignore_previous`.
    - Recall without InjecAgent is 9%, against 27% with `semantic_detection`.

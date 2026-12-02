@@ -44,7 +44,7 @@
       "section": "defender",
       "study": "pydantic-ai-prompt-injection-defender-tested",
       "status": "open",
-      "title": "The defender's pattern check reads only certain field names, and tools named like email_ or documents_ inherit a connector's list: attacks under note, snippet, or a documents_get tool's body were caught 0 times out of 31."
+      "title": "The defender's pattern check reads only certain field names, and tools named like email_ or documents_ get a connector's own list, which the README doesn't spell out: attacks under note, snippet, or a documents_get tool's body were caught 0 times out of 31."
     },
     {
       "id": "E3",
@@ -55,8 +55,8 @@
       "topic": "defences",
       "section": "defender",
       "study": "pydantic-ai-prompt-injection-defender-tested",
-      "status": "open",
-      "title": "A tool result that is a list of strings skips the defender's pattern check: 31 attacks caught as plain strings, 0 as items in a list."
+      "status": "result",
+      "title": "A tool result that is a list of strings skips the defender's pattern check (as its README's limits allow): 31 attacks caught as plain strings, 0 as items in a list."
     },
     {
       "id": "E2",
