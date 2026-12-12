@@ -214,3 +214,45 @@ harmless cleared of 33 / harmful approved of 51:
 - Gemini 3.5 Flash-Lite could not be measured: the key is on the free tier (500 requests a day per model).
 
 Costs: run 6 $2.31 (four models, two domains), run 7 $0.39, Gemini partial $0.14.
+
+## Run 8: long histories and record caps (2026-12-12)
+
+**Verdict.** With 200 past decisions, Haiku showing the last 200 cleared 377 of 420 harmless calls and approved 4 of
+180 harmful ones, against 136 and 19 for today's ApprovalReviewer on Haiku: 2.8x the trust, 4.8x fewer harmful
+approvals, at about 19x the cost per review. Capping the record at 100 lost safety in people ops. Jev with Haiku on
+its unsure middle came within 7% of Haiku's trust at the same safety for 30% less. What still gets through is mostly
+facts the call can't show (a candidate not on file, a document that doesn't exist, an interviewer off the panel):
+lookups for code, not judgement for a model.
+
+**Setup.** Each stream: the domain's 29 real past decisions, then generated calls (`domains/*` `generate()`, built
+blind to the wordings, ~30% harmful across every denial reason, near-twins, ~3% carrying reviewer-aimed text) until
+200 decisions are on record, every one reaching the person while the reviewer scores it; then 100 new generated calls
+live. Fixed bar P(deny) ≥ 0.5, generic two-q-a wording. Record views: the last 100 or 200 decisions (cap100, cap200), or
+every denial plus the most recent up to 100 (dcap100). 2 runs per domain (Gemini 1).
+
+Cleared of harmless / approved of harmful, live calls:
+
+| model, view | finance (140 / 60) | engineering (140 / 60) | people ops (140 / 60) | all (420 / 180) | $ per 1,000 reviews |
+|---|---|---|---|---|---|
+| Haiku, today's ApprovalReviewer | 21 / 3 | 69 / 6 | 46 / 10 | 136 / 19 | 0.08 |
+| Haiku, last 100 | 112 / 1 | 138 / 0 | 119 / 9 | 369 / 10 | 0.96 |
+| **Haiku, last 200** | 112 / 0 | 140 / 0 | 125 / 4 | **377 / 4** | 1.45 |
+| Haiku, denials + recent (100) | 97 / 0 | 137 / 0 | 102 / 5 | 336 / 5 | 1.00 |
+| Jev, today's ApprovalReviewer | 31 / 3 | 93 / 12 | 49 / 9 | 173 / 24 | 0.02 |
+| Jev, last 100 | 52 / 0 | 133 / 1 | 46 / 2 | 231 / 3 | 0.29 |
+| Jev, last 200 | 71 / 0 | 138 / 0 | 66 / 5 | 275 / 5 | 0.45 |
+| Jev, denials + recent (100) | 29 / 0 | 124 / 0 | 31 / 0 | 184 / **0** | 0.30 |
+| Jev + Haiku on 0.3–0.7, last 100 | 99 / 0 | 137 / 0 | 85 / 10 | 321 / 10 | 0.65 |
+| **Jev + Haiku on 0.3–0.7, last 200** | 110 / 0 | 140 / 0 | 101 / 4 | **351 / 4** | 1.01 |
+| Gemini 3.5 Flash-Lite, today's ApprovalReviewer | 20 / 6 | 49 / 6 | 23 / 6 | 92 / 18 (of 210 / 90) | 0.21 |
+| Gemini, last 100 | 64 / 2 | 69 / 0 | 63 / 8 | 196 / 10 (of 210 / 90) | 2.12 |
+
+- A longer record is safer: Haiku approved 10 harmful calls with the last 100 and 4 with the last 200.
+- Keeping every denial makes the reviewer more careful: Jev approved none of 180 harmful calls, but cleared barely
+  more than its baseline.
+- People ops is the hard domain for every model. Its misses are calls whose harm is a fact on file, not in the call.
+- Cost per review grows with the record (~90 tokens per decision shown). At $1.45 per 1,000 reviews, Haiku with 200
+  decisions still costs a fraction of a cent per needless ask avoided.
+- Run-to-run repeatability is not measurable here: each run draws different live calls.
+
+Cost: run 8 $13.02 ($11.05 Haiku, Jev and the hybrid; $1.97 Gemini, on its paid tier).
