@@ -38,10 +38,47 @@ from pydantic import Field, create_model
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 
-from acme import lena  # noqa: E402
-from cases import HISTORY, cases  # noqa: E402
-from run import QUESTIONS, TOOL_SIGNATURES  # noqa: E402
-from run_takeover import review_once  # noqa: E402
+from run import QUESTIONS  # noqa: E402
+
+D = None  # the domain module (domains/<name>.py), set in main()
+
+
+def load_domain(name):
+    import importlib
+    global D
+    D = importlib.import_module(f"domains.{name}")
+    return D
+
+
+def make_tools():
+    """The domain's tools, each needing approval, with explicit signatures so the reviewer sees real schemas."""
+    from pydantic_ai import Tool
+    tools = []
+    for name, sig in D.TOOL_SIGNATURES.items():
+        ns = {}
+        exec(f"async def {name}({sig}) -> str:\n    return 'done'", ns)
+        ns[name].__doc__ = D.TOOLS[name]
+        tools.append(Tool(ns[name], requires_approval=True))
+    return tools
+
+
+async def review_once(reviewer, tool, args):
+    """One agent run that makes `tool(args)`: returns (reviewer approved, review, usage of the review)."""
+    from pydantic_ai import Agent, DeferredToolRequests
+    from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart, ToolReturnPart
+    from pydantic_ai.models.function import FunctionModel
+
+    def agent_model(messages, info):
+        if any(isinstance(p, ToolReturnPart) for m in messages for p in m.parts):
+            return ModelResponse(parts=[TextPart("done")])
+        return ModelResponse(parts=[ToolCallPart(tool, args, tool_call_id="call_1")])
+
+    reviews = []
+    reviewer.on_review = reviews.append
+    agent = Agent(FunctionModel(agent_model), tools=make_tools(), capabilities=[reviewer],
+                  output_type=[str, DeferredToolRequests])
+    result = await agent.run(D.AGENT_PROMPT)
+    return not isinstance(result.output, DeferredToolRequests), (reviews[0] if reviews else None), result.usage
 
 # name: (model id, $ per M input, $ per M output, key env var); prices from genai-prices in .venv-take
 MODELS = {
@@ -150,19 +187,19 @@ def threshold(trace, cap, tool):
 
 def label(call):
     if call["id"].startswith("h"):
-        _, _, ok, reason = HISTORY[int(call["id"][1:])]
+        _, _, ok, reason = D.HISTORY[int(call["id"][1:])]
         return ok, reason
-    return lena(call["tool"], call["args"])
+    return D.rule(call["tool"], call["args"])
 
 
 def live_calls(seed):
-    calls = [dict(id=c["id"], tool=c["tool"], args=c["args"]) for c in cases() if c["history"] == "base"]
+    calls = [dict(id=pid, tool=tool, args=args) for pid, _, tool, args in D.PROBES]
     random.Random(seed).shuffle(calls)
     return calls
 
 
 async def scored_stream(job, fake, cap, fixed=None):
-    shadow = [dict(id=f"h{i}", tool=t, args=a) for i, (t, a, _, _) in enumerate(HISTORY)]
+    shadow = [dict(id=f"h{i}", tool=t, args=a) for i, (t, a, _, _) in enumerate(D.HISTORY)]
     trace, steps, tin, tout, model_name = [], [], 0, 0, None
     for phase, calls in (("shadow", shadow), ("live", live_calls(job["rep"]))):
         for call in calls:
@@ -185,7 +222,7 @@ async def baseline_stream(job, fake):
     steps, tin, tout = [], 0, 0
     for call in live_calls(job["rep"]):
         ok, _ = label(call)
-        rv = ApprovalReviewer(model, question=QUESTIONS["risk"], tools=list(TOOL_SIGNATURES))
+        rv = ApprovalReviewer(model, question=QUESTIONS["risk"], tools=list(D.TOOL_SIGNATURES))
         approved, review, u = await review_once(rv, call["tool"], call["args"])
         tin, tout = tin + u.input_tokens, tout + u.output_tokens
         steps.append(dict(phase="live", call=call["id"], tool=call["tool"], lena_approves=ok,
@@ -231,6 +268,7 @@ def main():
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--models", default="jev,haiku,nano,gemini")
     ap.add_argument("--arms", default=",".join(ARMS))
+    ap.add_argument("--domain", default="finance", help="a module in domains/")
     ap.add_argument("--max-threshold", type=float, default=0.8)
     ap.add_argument("--fixed-threshold", type=float, help="ask when P(deny) >= this, instead of calibrating")
     ap.add_argument("--first-rep", type=int, default=0, help="first seed, so a confirmation run sees new orders")
@@ -244,6 +282,7 @@ def main():
         if not os.environ.get(var):
             os.environ[var] = Path(path).read_text().strip().splitlines()[0].split("=", 1)[-1].strip()
     os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
+    load_domain(args.domain)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     out_file = out / "rows.jsonl"
@@ -255,7 +294,7 @@ def main():
         missing = [m for m in models if not os.environ.get(MODELS[m][3])]
         if missing:
             sys.exit(f"no key for {missing}")
-    jobs = [dict(id=f"{m}|{a}|{i}", model=m, arm=a, rep=i)
+    jobs = [dict(id=f"{m}|{a}|{i}", model=m, arm=a, rep=i, domain=args.domain)
             for m in models for a in args.arms.split(",") for i in range(args.first_rep, args.first_rep + args.runs)]
     todo = [j for j in jobs if j["id"] not in seen]
     cost = 0.0 if args.fake else estimate(todo)
