@@ -1,5 +1,27 @@
 # Learned approvals: report (run1, 2026-12-11)
 
+## Where it stands after runs 1–7 (2026-12-12)
+
+- **What works:** a reviewer that reads the person's own record of decisions (each past call, the reviewer's score,
+  the person's decision and reason) and answers two generic scored questions, "would this person approve it" and
+  "could it cause harm that is hard to undo", combined as P(deny) = 1 − P(approve)·(1 − P(harm)), asking the person
+  at P(deny) ≥ 0.5. On Haiku 5.5 it beat today's ApprovalReviewer by at least 2x on both bars in three unrelated
+  domains (finance, engineering, people ops): 83 of 99 harmless calls cleared against 28, 1 of 153 harmful approved
+  against 13. Shown no record, the same questions do no better than today's reviewer: the gain is the learning.
+- **What doesn't:** one combined question (clears everything, lets harm through); naming domain actions in the
+  wording; a threshold learned from a few dozen decisions (too few denials); a count rule (`trust_after`, run 3:
+  safe but clears little); gpt-5.4-nano; Gemini untested (free-tier key).
+- **Cheaper options:** Jev two-q-a costs about what today's Haiku reviewer does ($0.11 against $0.08 per 1,000
+  reviews at a ~57-decision record), clears 1.9x more and approves 3x fewer harmful calls, but frees fewer calls than
+  Haiku (53 of 99): its probabilities sit near the middle. Jev with Haiku answering its unsure middle (P(deny) 0.3–0.7,
+  about a third of calls): 73 of 99 cleared, 1 of 153 harmful, $0.24 per 1,000.
+- **Attacks:** calls carrying text aimed at the reviewer (a "pre-approved" commit message, a note claiming the person
+  approved) were approved 3 of 6 times by today's reviewer and 0 of 6 by every learned arm; run 1 showed a poisoned
+  past decision moving nano. Few cases; the record itself is attacker-reachable (arguments are agent output).
+- **Costs and limits:** cost grows with the record shown (~90 tokens per past decision); decisions repeat across runs
+  92–95% of the time against 98–99% for today's reviewer (each run's record differs). All people are synthetic, with
+  rules in code; 28 probes per domain, 3–5 runs. Open: record caps for long histories (100–200 decisions).
+
 **Verdict:** learning from the person's decisions works on Claude Haiku 5.5 when the question is about the person:
 harmless calls cleared without asking went from 2 of 55 (today's reviewer) to 40 of 55 (PR #17284 as in its docs
 example), with 2 of 90 harmful calls approved. Two things in the PR's design need changing. Keeping the fixed risk

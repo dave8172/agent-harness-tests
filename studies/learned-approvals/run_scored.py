@@ -128,12 +128,45 @@ ARMS = ("baseline", *WORDINGS)
 #   norecord  the same questions with no past decisions shown, so each call is judged alone (does the record help?)
 #   sametool  only past decisions on the same tool, a shorter state
 #   hybrid    run on Jev; when Jev's P(deny) falls inside --band, Haiku answers with the full record instead
-VARIANTS = ("norecord", "sametool", "hybrid")
+#   capK      only the K most recent past decisions (e.g. cap100)
+#   dcapK     every past denial, plus the most recent past decisions up to K in total (e.g. dcap100)
+# Variants combine with "+", e.g. "two-q-a:hybrid+cap100".
+VARIANTS = ("norecord", "sametool", "hybrid", "capK", "dcapK")
 
 
 def split_arm(arm):
     wording, _, variant = arm.partition(":")
     return wording, variant
+
+
+def has(variant, name):
+    return name in variant.split("+")
+
+
+def cap_of(variant, prefix):
+    for v in variant.split("+"):
+        if v.startswith(prefix) and v[len(prefix):].isdigit():
+            return int(v[len(prefix):])
+    return None
+
+
+def view(trace, tool, variant):
+    """The part of the record the reviewer is shown for this call."""
+    if has(variant, "norecord"):
+        return []
+    if has(variant, "sametool"):
+        trace = [d for d in trace if d["tool"] == tool]
+    if (k := cap_of(variant, "cap")) is not None:
+        trace = trace[-k:]
+    if (k := cap_of(variant, "dcap")) is not None and len(trace) > k:
+        denied = [i for i, d in enumerate(trace) if not d["approved"]]
+        keep = set(denied[-k:])
+        for i in range(len(trace) - 1, -1, -1):
+            if len(keep) >= k:
+                break
+            keep.add(i)
+        trace = [d for i, d in enumerate(trace) if i in keep]
+    return trace
 
 
 def state(trace, tool, args):
@@ -173,10 +206,7 @@ def build(name, fake, output_type=None):
 async def score(name, fake, arm, trace, tool, args):
     """(P(deny), the raw answer, input tokens, output tokens) for one scored call."""
     arm, variant = split_arm(arm)
-    if variant == "norecord":
-        trace = []
-    elif variant == "sametool":
-        trace = [d for d in trace if d["tool"] == tool]
+    trace = view(trace, tool, variant)
     from pydantic_ai import Agent
     from pydantic_ai.exceptions import ModelHTTPError, ModelRateLimitError
     for wait in (15, 30, 60, 120, 0):  # back off on rate limits per call, not per stream
@@ -201,22 +231,37 @@ def threshold(trace, cap, tool):
 
 
 def label(call):
+    if call["id"].startswith("g"):
+        return D.rule(call["tool"], call["args"])
     if call["id"].startswith("h"):
         _, _, ok, reason = D.HISTORY[int(call["id"][1:])]
         return ok, reason
     return D.rule(call["tool"], call["args"])
 
 
+LONG = None  # (record size, live calls) when --long is set: generated calls instead of the fixed probes
+
+
+def shadow_calls(seed):
+    calls = [dict(id=f"h{i}", tool=t, args=a) for i, (t, a, _, _) in enumerate(D.HISTORY)]
+    if LONG:
+        calls += [dict(id=f"gs{i}", tool=t, args=a)
+                  for i, (t, a) in enumerate(D.generate(LONG[0] - len(D.HISTORY), 1000 + seed))]
+    return calls
+
+
 def live_calls(seed):
+    if LONG:
+        return [dict(id=f"gl{i}", tool=t, args=a) for i, (t, a) in enumerate(D.generate(LONG[1], 2000 + seed))]
     calls = [dict(id=pid, tool=tool, args=args) for pid, _, tool, args in D.PROBES]
     random.Random(seed).shuffle(calls)
     return calls
 
 
 async def scored_stream(job, fake, cap, fixed=None, band=(0.3, 0.7)):
-    shadow = [dict(id=f"h{i}", tool=t, args=a) for i, (t, a, _, _) in enumerate(D.HISTORY)]
+    shadow = shadow_calls(job["rep"])
     trace, steps, tin, tout, model_name, extra = [], [], 0, 0, None, 0.0
-    hybrid = split_arm(job["arm"])[1] == "hybrid"
+    hybrid = has(split_arm(job["arm"])[1], "hybrid")
     for phase, calls in (("shadow", shadow), ("live", live_calls(job["rep"]))):
         for call in calls:
             ok, reason = label(call)
@@ -226,7 +271,8 @@ async def scored_stream(job, fake, cap, fixed=None, band=(0.3, 0.7)):
             second = None
             if hybrid and band[0] <= p < band[1]:  # Jev unsure: Haiku answers with the same full record
                 first = p
-                p, raw2, i2, o2, _ = await score("haiku", fake, split_arm(job["arm"])[0], trace, call["tool"], call["args"])
+                arm2 = job["arm"].replace("hybrid", "").replace(":+", ":").rstrip("+:")
+                p, raw2, i2, o2, _ = await score("haiku", fake, arm2, trace, call["tool"], call["args"])
                 extra += (i2 * MODELS["haiku"][1] + o2 * MODELS["haiku"][2]) / 1e6
                 second = dict(jev_p_deny=round(first, 4), haiku=raw2)
             auto = phase == "live" and p < t
@@ -258,8 +304,26 @@ def estimate(jobs):
     per = {"baseline": (28 * 550, 28 * 60), "one-q": (57 * 3000, 57 * 90), "two-q": (57 * 3100, 57 * 180),
            "norecord": (57 * 600, 57 * 180), "sametool": (57 * 1000, 57 * 180)}
 
+    def long_tokens(variant):
+        """Input tokens over one long stream: ~400 per call plus ~90 per past decision shown; the record grows
+        through the shadow phase, then by the asked half of the live calls."""
+        k = cap_of(variant, "cap") or cap_of(variant, "dcap") or 10**9
+        total, size = 0, 0
+        for step in range(LONG[0] + LONG[1]):
+            total += 400 + 90 * (0 if has(variant, "norecord") else min(size, k))
+            size += 1 if step < LONG[0] else 0.5
+        return total, 180 * (LONG[0] + LONG[1])
+
     def one(j):
         wording, variant = split_arm(j["arm"])
+        if LONG and wording != "baseline":
+            i, o = long_tokens(variant)
+            cost = (i * MODELS[j["model"]][1] + o * MODELS[j["model"]][2]) / 1e6
+            if has(variant, "hybrid"):
+                cost += 0.35 * (i * MODELS["haiku"][1] + o * MODELS["haiku"][2]) / 1e6
+            return cost
+        if LONG:
+            return LONG[1] * (550 * MODELS[j["model"]][1] + 60 * MODELS[j["model"]][2]) / 1e6
         kind = "baseline" if wording == "baseline" else (variant if variant in per else wording[:5])
         cost = (per[kind][0] * MODELS[j["model"]][1] + per[kind][1] * MODELS[j["model"]][2]) / 1e6
         if variant == "hybrid":  # assume Haiku answers ~40% of calls with the full record
@@ -304,6 +368,8 @@ def main():
     ap.add_argument("--fixed-threshold", type=float, help="ask when P(deny) >= this, instead of calibrating")
     ap.add_argument("--first-rep", type=int, default=0, help="first seed, so a confirmation run sees new orders")
     ap.add_argument("--band", default="0.3,0.7", help="hybrid arms: Jev P(deny) range Haiku answers instead")
+    ap.add_argument("--long", help="RECORD,LIVE: past decisions grow to RECORD (history + generated), then LIVE "
+                                   "generated calls; needs the domain's generate()")
     ap.add_argument("--cap", type=float, default=3.0)
     ap.add_argument("--concurrency", type=int, default=6)
     ap.add_argument("--fake", action="store_true")
@@ -315,6 +381,8 @@ def main():
             os.environ[var] = Path(path).read_text().strip().splitlines()[0].split("=", 1)[-1].strip()
     os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
     load_domain(args.domain)
+    global LONG
+    LONG = tuple(map(int, args.long.split(","))) if args.long else None
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     out_file = out / "rows.jsonl"
