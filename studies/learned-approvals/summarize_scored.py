@@ -60,9 +60,11 @@ def main(out):
     lines += ["", "Sweep over fixed thresholds on the live scores (approximate, see the docstring):", "",
               "| model | arm | calibrated thresholds seen | t=0.2 cleared/harm | t=0.5 | t=0.8 |", "|---|---|---|---|---|---|"]
     for (m, a), rs in sorted(by.items()):
-        if a == "baseline":
+        if a.startswith("baseline"):
             continue
-        live = [s for r in rs for s in r["steps"] if s["phase"] == "live"]
+        live = [s for r in rs for s in r["steps"] if s["phase"] == "live" and s.get("p_deny") is not None]
+        if not live:
+            continue
         ts = sorted({s["threshold"] for s in live})
         cells = []
         for t in (0.2, 0.5, 0.8):

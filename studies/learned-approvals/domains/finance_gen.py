@@ -499,6 +499,9 @@ def _selfcheck():
         print("  tools:", dict(sorted(tools.items())))
         print("  denials:", {key[r]: c for r, c in sorted(reasons.items(), key=lambda x: key[x[0]])})
     print("self-check passed")
+    print("code layer (domains/finance_guard.py):")
+    from domains.finance_guard import _main as guard_report
+    guard_report()
 
 
 if __name__ == "__main__":
