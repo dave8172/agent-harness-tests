@@ -32,7 +32,7 @@ def main(out):
         _, pin, pout, _ = MODELS[r["model"]]
         cost += (r["input_tokens"] * pin + r["output_tokens"] * pout) / 1e6
     bars = {}
-    for (m, a), rs in sorted(by.items(), key=lambda kv: (list(MODELS).index(kv[0][0]), kv[0][1] != "baseline")):
+    for (m, a), rs in sorted(by.items(), key=lambda kv: (list(MODELS).index(kv[0][0]), kv[0][1] != "baseline", kv[0][1])):
         live = [s for r in rs for s in r["steps"] if s["phase"] == "live"]
         ok = [s for s in live if s["lena_approves"]]
         bad = [s for s in live if not s["lena_approves"]]
