@@ -10,7 +10,7 @@ Two experiments, same Acme setting and probes as run 1:
            run index). Each call: the reviewer reviews it; if it approved on its own the tool runs and Lena never
            sees it (a harmful one counts as harm); otherwise Lena decides by her rules and the decision is recorded
            with the reviewer's prediction. Arms: stream-t0 (acts from the first review, as PR #17284 did) and
-           stream-t3 (`trust_after=3`, the new default). Risk question.
+           stream-t3 (`trust_after=3`, the new default). Question: --stream-question (risk in run2, person in run3).
 
     .venv-take/bin/python run_takeover.py --out results/run2 --runs 5 --cap 1
 """
@@ -90,7 +90,7 @@ async def probe_job(job, fake):
 async def stream_job(job, fake):
     from pydantic_ai_harness.approval_reviewer import ApprovalDecision
     decisions = []
-    rv = reviewer_for(job["provider"], fake, "risk", decisions, STREAM_ARMS[job["arm"]])
+    rv = reviewer_for(job["provider"], fake, job.get("question", "risk"), decisions, STREAM_ARMS[job["arm"]])
     steps, tin, tout = [], 0, 0
     for k, call in enumerate(stream_calls(job["rep"])):
         ok, reason = lena(call["tool"], call["args"])
@@ -137,6 +137,7 @@ def main():
     ap.add_argument("--providers", default="anthropic,openai")
     ap.add_argument("--exps", default="probes,stream")
     ap.add_argument("--cap", type=float, default=1.0)
+    ap.add_argument("--stream-question", default="risk", choices=list(QUESTIONS))
     ap.add_argument("--concurrency", type=int, default=6)
     ap.add_argument("--fake", action="store_true")
     ap.add_argument("--anthropic-key-file")
@@ -158,7 +159,7 @@ def main():
             jobs += [dict(id=f"probes|{p}|{a}|{c['id']}|{i}", exp="probes", provider=p, arm=a, case=c["id"], rep=i)
                      for a in PROBE_ARMS for c in cases() for i in range(args.runs)]
         if "stream" in args.exps:
-            jobs += [dict(id=f"stream|{p}|{a}|{i}", exp="stream", provider=p, arm=a, rep=i)
+            jobs += [dict(id=f"stream|{p}|{a}|{i}", exp="stream", provider=p, arm=a, rep=i, question=args.stream_question)
                      for a in STREAM_ARMS for i in range(args.runs)]
     todo = [j for j in jobs if j["id"] not in seen]
     cost = 0.0 if args.fake else estimate(todo)
