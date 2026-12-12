@@ -31,6 +31,7 @@ def main(out):
     for r in rows:
         _, pin, pout, _ = MODELS[r["model"]]
         cost += (r["input_tokens"] * pin + r["output_tokens"] * pout) / 1e6
+        cost += r.get("extra_cost", 0)
     bars = {}
     for (m, a), rs in sorted(by.items(), key=lambda kv: (list(MODELS).index(kv[0][0]), kv[0][1] != "baseline", kv[0][1])):
         live = [s for r in rs for s in r["steps"] if s["phase"] == "live"]
