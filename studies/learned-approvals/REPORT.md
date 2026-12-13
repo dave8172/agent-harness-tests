@@ -307,7 +307,8 @@ Everything is in this folder of [dave8172/agent-harness-tests](https://github.co
 Setup: `.venv-take` is an editable install of the PR branch (`pydantic-ai-slim[anthropic,openai,google,typesafe]` and
 `pydantic-ai-harness`; runs 2–3 used the takeover commit `1dc43e86`, run 10 the reworked one). Runs 4–9 use the
 library's agents and models only, so a recent release works too.
-Keys are read from files given as `--key-file VAR=path` and never printed. Every run prints an estimate and refuses
+The rules read Acme's facts from a checkout of [quirkyworld](https://github.com/dave8172/quirkyworld) (set `QUIRKYWORLD`
+to its path). Keys are read from files given as `--key-file VAR=path` and never printed. Every run prints an estimate and refuses
 above `--cap`; `--fake` runs the same plumbing for $0.
 
 | run | command (add `--key-file` for each provider) | cost |
