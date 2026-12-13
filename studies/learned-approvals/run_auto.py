@@ -17,6 +17,9 @@
     rule alone: DRIFTED or more misses in the window send every call to the person (the reviewer predicting) until
     the window is back at CALIBRATED, then it acts again. No calibration first, no smaller record. Run 11b.
 
+Any world + `+guard` (e.g. `fallback+guard`): the domain's deterministic code checks run first, as in run 9; a call
+they stop goes to the person unreviewed and joins the record. The checks know nothing of the rule change. Run 11c.
+
 Models: `haiku`, `jev` (today only), or `hybrid` (Jev, and Haiku with the same record when Jev's P(deny) is in
 0.3-0.7). The person's rules are each domain's `rule()`, plus from call DRIFT_AT a rule change that is a quirkyworld
 incident (`CHANGES`). Calls are each domain's `generate(400, 4000 + seed)`.
@@ -142,6 +145,8 @@ async def stream(job, fake):
     world, model, seed = job["world"], job["model"], job["rep"]
     cfg = settings(world)
     base = world.split("@", 1)[0]
+    guarded = base.endswith("+guard")
+    base = base.removesuffix("+guard")
     ladder = (LADDER[0],) if base == "fallback" else cfg["ladder"]
     auto = base.startswith("auto") or base == "fallback"
     change = _change(job["domain"])
@@ -153,6 +158,14 @@ async def stream(job, fake):
     for i, (tool, args) in enumerate(calls):
         ok, reason = person(i, tool, args, change)
         step = dict(i=i, tool=tool, person_ok=ok, after_change=i >= DRIFT_AT)
+        stop = R.D.guard(tool, args) if guarded else None
+        if stop:  # the code layer sends it to the person; no model call, and the reviewer's window is untouched
+            step.update(p_deny=None, shown=0, asked=True, audit=False, approved_unasked=False,
+                        mode=mode if auto else base, level=ladder[level] if auto and mode == "act" else None,
+                        seconds=0.0, cost=0.0, guard=stop)
+            trace.append(dict(tool=tool, args=args, score=None, approved=ok, reason=reason, would=stop))
+            steps.append(step)
+            continue
         if base == "today" or (base in ("learn", "fallback") and not trace):
             approved, n_in, n_out, cost, secs = await question(model if base == "today" else "haiku", fake, tool, args)
             p, shown = None, 0

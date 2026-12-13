@@ -302,3 +302,13 @@ $1.50 per domain. Question: does the fallback alone give run 11's safety without
 Notes: $1.54. Engineering yes (405 of 512 harmless vs learn 484; harmful 5 vs 32; newly refused 4 vs 32). People ops
 no: tripped by call 10 and never recovered (8 of 543 harmless) — the calendar facts again. Next: the same behind run 9's
 guards.
+
+## Run 11c (plan given in chat before the run, notes after)
+
+Plan: run 11b's learn and fallback behind each domain's guard(), Jev-then-Haiku, engineering and people ops, about $3,
+cap $2 per domain. If the fallback holds behind the checks, propose it for the PR.
+
+Notes: $2.69. It does not hold. People ops: tripped by call 6, 5 of 543 harmless; its misses are over-asks (228-244)
+far more than wrong approvals (9-28). Engineering: 16 of 48 newly refused approved (learn 38); one stream never
+tripped after the change, since only the 10% audit shows a wrong approval. Not proposed. Next design if continued:
+trip on wrong approvals only; audit more once decisions start disagreeing with the record.

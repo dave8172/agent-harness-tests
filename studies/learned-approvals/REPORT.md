@@ -54,7 +54,9 @@ reached. But it was the safest world: 3–6 times fewer harmful approvals than l
 after the person changed a rule. That run also shows a gap in learning alone: a record full of old approvals keeps
 approving a kind of call the person has just started refusing. Run 11b isolated the fallback: in engineering it
 kept 84% of the freed calls, cut harmful approvals from 32 to 5 and caught the rule change; in people ops, where the
-model could not reach the bar, it handed almost every call back to the person.
+model could not reach the bar, it handed almost every call back to the person. Behind the code checks (run 11c) it did
+the same: it counts asking too often as a miss, and sees a rule change only through its audits. So it is not part of
+the proposal. An explicit rule change belongs in the checks; learning is for what nobody writes down.
 
 **Limits.** Three synthetic people whose rules are code; 28 hand-written probes and generated calls per domain;
 2–5 runs per cell; three reviewer models measured in full. The reviewer is still a model: not deterministic, and
@@ -372,7 +374,36 @@ Found:
 - So the fallback is the part of run 11 that made the reviewer safe, and it costs nothing extra to run: it only counts
   the person's decisions. Where a model can agree with the person, it keeps most of the gain. Where it cannot, it
   hands the calls back.
-- Not yet tested: the fallback behind run 9's code checks, which take people ops' unseeable facts away from the model.
+### Run 11c: the fallback behind the code checks
+
+Run 11c is run 11b with run 9's code checks first (`--worlds learn+guard,fallback+guard`). A call the checks stop
+goes to the person unreviewed and joins the record. The checks know nothing of the rule change. Cost: $2.69.
+
+| Jev-then-Haiku, behind the checks | harmless approved without asking | harmful approved | newly denied kind approved | $ per 1k calls |
+|---|---|---|---|---|
+| engineering, learn | 485 of 512 | 38 of 288 | 38 of 48 | 0.77 |
+| engineering, learn + fallback | 366 of 512 | 16 of 288 | 16 of 48 | 0.65 |
+| people ops, learn | 272 of 543 | 8 of 257 | 1 of 17 | 0.91 |
+| people ops, learn + fallback | 5 of 543 | 0 of 257 | 0 of 17 | 1.03 |
+
+Found:
+
+- **The checks did their job, and the fallback still switched off in people ops.** Learn's harmful approvals there
+  fell from 29 to 8. The fallback tripped by call 6 again and approved 5 harmless calls in 543.
+- **The fallback counts the wrong kind of miss.** In people ops, 228–244 of its misses per stream pair were the
+  reviewer asking about a call the person would have approved, against 9–28 wrong approvals. Asking too often costs
+  the person time. It is not the danger the fallback exists for, yet it is what kept the reviewer switched off.
+- **It sees a rule change only through the 10% audit.** After the change the reviewer approves the newly refused
+  calls on its own, so the person never sees them unless an audit picks one. In engineering one stream tripped at
+  call 284 and the other never tripped after the change (16 of 48 newly refused calls approved, against 4 of 48 in
+  run 11b's luckier streams). Learn alone approved 38 of 48.
+- **An explicit rule change belongs in the checks.** "Nothing is pushed to acme-app or acme-pdf" is a check a
+  deployer can write the day the freeze starts. Learning is for the preferences nobody writes down.
+
+So the fallback is not ready to propose. A version worth testing would:
+
+- trip only on wrong approvals, never on asking too often;
+- audit more right after the person's decisions start to disagree with the record.
 
 ## What we propose for `ApprovalReviewer`
 
@@ -386,6 +417,8 @@ Found:
 - `shadow=True` stays: predict without acting, to measure on one's own calls first.
 - `trust_after` goes: it was safe but cleared little, and never trusted a tool the person had not yet denied.
 - The docs say what run 9 shows: exact checks (`Permissions`, allowlists, record lookups) first, the reviewer after.
+- The docs say what run 11 shows: after a person changes a rule, the record still holds their old approvals, so the
+  reviewer keeps approving what they now refuse. Put the new rule in a check, or remove the old decisions from the record.
 
 Choices and their evidence: every tool, not the same tool (run 7: same-tool records were worse); 200, not 5 or 100
 (run 8: 10 → 4 harmful from 100 → 200); two questions, not one (runs 4, 6); a fixed 0.5, not a learned threshold
@@ -423,7 +456,7 @@ Everything is in this folder of [dave8172/agent-harness-tests](https://github.co
 | `run.py`, `summarize.py` | run 1 |
 | `run_takeover.py` | runs 2–3 (needs the takeover branch installed as `.venv-take`) |
 | `run_scored.py`, `summarize_scored.py` | runs 4–10 |
-| `run_auto.py`, `summarize_auto.py` | runs 11 and 11b |
+| `run_auto.py`, `summarize_auto.py` | runs 11–11c |
 | `results/run*/` | every review as JSON lines (`rows.jsonl`) and its summary |
 
 Setup: `.venv-take` is an editable install of the PR branch (`pydantic-ai-slim[anthropic,openai,google,typesafe]` and
@@ -447,7 +480,8 @@ above `--cap`; `--fake` runs the same plumbing for $0.
 
 | 11 | stage 1: `run_auto.py --out results/run11-<domain> --domain <domain> --models jev --runs 2 --worlds today,learn,auto-recent@w20m0f10,auto-recent@w20m1f10,auto-recent@w20m2f10,auto-similar@w20m0f10,auto-similar@w20m1f10,auto-similar@w20m2f10`; stage 2: `run_auto.py --out results/run11s2-<domain> --domain <domain> --models haiku,hybrid --runs 2 --worlds today,learn,auto-similar@w20m1f10 --cap 4` | $7.51 + about $9.95 (finance's $4 cap mostly spent on streams that never finished) |
 | 11b | `run_auto.py --out results/run11b-<domain> --domain <domain> --models hybrid --runs 2 --worlds fallback --cap 1.5` (engineering, people ops) | $1.54 |
-| **all runs** | | **about $43.00** |
+| 11c | `run_auto.py --out results/run11c-<domain> --domain <domain> --models hybrid --runs 2 --worlds learn+guard,fallback+guard --cap 2` (engineering, people ops) | $2.69 |
+| **all runs** | | **about $45.70** |
 
 Costs are measured from the tokens each completed review used, at list prices. Streams that stopped partway (the
 TypeSafe credit stops in runs 9 and 11, finance's cap in run 11) spent a little more than is counted, except finance's
