@@ -405,6 +405,54 @@ So the fallback is not ready to propose. A version worth testing would:
 - trip only on wrong approvals, never on asking too often;
 - audit more right after the person's decisions start to disagree with the record.
 
+## Setting up checks
+
+The checks in runs 9 and 11c belong to one application: Acme's repos, candidates, vendors and protected files. What
+carries over is their shape. Every one was one of three kinds:
+
+- **Is this on file?** A known repo, candidate, employee or MCP server.
+- **Is the destination allowed?** A known registry, staff address or share host.
+- **Is it a protected resource?** A key file, a protected branch, an admin role.
+
+Only the deployer has those records, so only the deployer can write the checks. Pydantic AI's harness has three
+places for them today:
+
+| where | covers | does `ApprovalReviewer` respect it? |
+|---|---|---|
+| `ToolGuardrail(guard=fn)` | any tool, any arguments | `block`: yes, the call never runs. `approve` (ask a person): no |
+| `Permissions` | shell commands and file writes; `protected_paths`, `protected_commands` | protected calls are person-only and never reviewed |
+| `ApprovalReviewer(tools=[...])` | tools left out | yes, they go to the person unreviewed |
+
+**The gap.** In runs 9 and 11c a check sent a call to the person unreviewed. With today's API, that works only
+through `Permissions`, for shell commands and file writes. A `ToolGuardrail` that returns `GuardrailResult.approve()`
+holds the call for approval, and an `ApprovalReviewer` then reviews it like any other request and can approve it.
+`check_guardrail_gap.py` shows this with no model cost: in either capability order, the call ran without a person.
+The reviewer's docs say it covers a guardrail's requests, so this is by design. But no general check can say "a person
+must see this".
+
+**Without checks.** The learning reviewer still does most of the work once its record is full:
+
+| Haiku, three domains | harmless approved without asking (of 420) | harmful approved (of 180) |
+|---|---|---|
+| today's reviewer, no checks (run 8) | 136 | 19 |
+| learning, 200 decisions, no checks (run 8) | 377 | 4 |
+| learning, 200 decisions, with checks (run 9) | 384 | 1 |
+| Jev-then-Haiku learning, no checks (run 8) | 351 | 4 |
+
+Checks matter most in two places:
+
+- **A cold start.** From an empty record, Haiku approved as many harmful calls as today's reviewer until the record
+  filled (run 11).
+- **Facts not in the call.** People ops' calendar and panels: learn's harmful approvals fell from 29 to 8 behind the
+  checks (run 11c).
+
+So the advice that needs nothing from the deployer:
+
+1. Run in `shadow=True` until the record holds a few hundred decisions.
+2. Then let the learning reviewer act, on Jev-then-Haiku.
+3. Treat checks as an extra layer. A refusal the reviewer keeps getting wrong is a rule worth writing as one (an
+   idea, not measured).
+
 ## What we propose for `ApprovalReviewer`
 
 - `ApprovalDecision` gains `deny_probability`: the reviewer's score for the call before the person decided.
