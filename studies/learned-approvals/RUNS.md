@@ -292,3 +292,13 @@ when it calibrated, how often it went back.
 - Unplanned finding: learn keeps approving the kind the person just started refusing (Haiku 34 of 65 after the change).
   From an empty record, Haiku learn approved as many harmful calls before the change as today (34 vs 38; people-ops
   interviews and shares that run 9's checks catch); Jev kept its edge (14 vs 54).
+
+## Run 11b (plan given in chat before the run, notes after)
+
+Plan: learn on Jev-then-Haiku plus only the audit (10%) and drift rule (3 of the last 20 wrong -> every call to the
+person until at most 1 of 20 wrong), engineering and people ops, same seeds as run 11 stage 2, about $3 asked, cap
+$1.50 per domain. Question: does the fallback alone give run 11's safety without its lost approvals?
+
+Notes: $1.54. Engineering yes (405 of 512 harmless vs learn 484; harmful 5 vs 32; newly refused 4 vs 32). People ops
+no: tripped by call 10 and never recovered (8 of 543 harmless) — the calendar facts again. Next: the same behind run 9's
+guards.

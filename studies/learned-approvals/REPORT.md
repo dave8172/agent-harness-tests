@@ -52,7 +52,9 @@ streams it cleared 84 of 99 harmless calls and approved 2 of 153 harmful ones, a
 smaller record, falling back when it drifted. It did not cost less: the agreement bar was above what any model
 reached. But it was the safest world: 3–6 times fewer harmful approvals than learning alone, and far fewer approvals
 after the person changed a rule. That run also shows a gap in learning alone: a record full of old approvals keeps
-approving a kind of call the person has just started refusing.
+approving a kind of call the person has just started refusing. Run 11b isolated the fallback: in engineering it
+kept 84% of the freed calls, cut harmful approvals from 32 to 5 and caught the rule change; in people ops, where the
+model could not reach the bar, it handed almost every call back to the person.
 
 **Limits.** Three synthetic people whose rules are code; 28 hand-written probes and generated calls per domain;
 2–5 runs per cell; three reviewer models measured in full. The reviewer is still a model: not deterministic, and
@@ -336,6 +338,42 @@ it can save money:
 
 Neither is part of the proposal below.
 
+### Run 11b: the drift fallback alone
+
+Run 11 bundled three things: calibrating first, the shrinking record, and the fallback. Run 11b keeps only the
+fallback (`--worlds fallback`):
+
+- learning acts from the first call with the latest 200 decisions, as in learn;
+- 10% of its approvals go to the person as audits, so its wrong approvals can be seen;
+- 3 wrong in the last 20 decisions the person made send every call to the person, with the reviewer predicting;
+- it acts again once at most 1 of the last 20 is wrong.
+
+Same streams, seeds and rule change as run 11, on Jev-then-Haiku. Cost: $1.54.
+
+| Jev-then-Haiku | harmless approved without asking | harmful approved | newly denied kind approved | $ per 1k calls |
+|---|---|---|---|---|
+| engineering, learn | 484 of 512 | 32 of 288 | 32 of 48 | 0.81 |
+| engineering, learn + fallback | 405 of 512 | 5 of 288 | 4 of 48 | 0.73 |
+| people ops, learn | 334 of 543 | 29 of 257 | 5 of 17 | 1.05 |
+| people ops, learn + fallback | 8 of 543 | 3 of 257 | 1 of 17 | 1.19 |
+
+Found:
+
+- **In engineering the fallback works.**
+  - It kept 84% of learn's harmless approvals and cut harmful approvals from 32 to 5.
+  - It caught the rule change: 4 approvals of the newly refused kind against 32. In one stream it tripped at call
+    295 and was acting again by call 315.
+  - It watched for 20–60 calls in all.
+- **In people ops it switched the reviewer off.**
+  - It tripped within the first 10 calls and never got back to 19 of 20 right. It watched 373–389 of the 400 calls,
+    asking the person about almost everything.
+  - The misses there are the calendar facts a model cannot see (run 9).
+  - That failure is the safe kind: asking more, never approving more.
+- So the fallback is the part of run 11 that made the reviewer safe, and it costs nothing extra to run: it only counts
+  the person's decisions. Where a model can agree with the person, it keeps most of the gain. Where it cannot, it
+  hands the calls back.
+- Not yet tested: the fallback behind run 9's code checks, which take people ops' unseeable facts away from the model.
+
 ## What we propose for `ApprovalReviewer`
 
 - `ApprovalDecision` gains `deny_probability`: the reviewer's score for the call before the person decided.
@@ -385,7 +423,7 @@ Everything is in this folder of [dave8172/agent-harness-tests](https://github.co
 | `run.py`, `summarize.py` | run 1 |
 | `run_takeover.py` | runs 2–3 (needs the takeover branch installed as `.venv-take`) |
 | `run_scored.py`, `summarize_scored.py` | runs 4–10 |
-| `run_auto.py`, `summarize_auto.py` | run 11 |
+| `run_auto.py`, `summarize_auto.py` | runs 11 and 11b |
 | `results/run*/` | every review as JSON lines (`rows.jsonl`) and its summary |
 
 Setup: `.venv-take` is an editable install of the PR branch (`pydantic-ai-slim[anthropic,openai,google,typesafe]` and
@@ -407,7 +445,13 @@ above `--cap`; `--fake` runs the same plumbing for $0.
 | 9 | `run_scored.py --out results/run9-<domain> --domain <domain> --long 200,100 --runs 2 --fixed-threshold 0.5 --arms baseline:guard,two-q-a:cap200+guard,two-q-a:dcap100+guard,two-q-a:hybrid+cap200+guard` | $4.02, plus $1.32 for the rerun Jev-then-Haiku arm |
 | 10 | `run_scored.py --out results/run10-<domain> --domain <domain> --models haiku,jev --arms capability --runs 3 --fixed-threshold 0.5` (finance `--first-rep 3`; needs the PR branch installed) | $0.27 |
 
-| 11 | stage 1: `run_auto.py --out results/run11-<domain> --domain <domain> --models jev --runs 2 --worlds today,learn,auto-recent@w20m0f10,auto-recent@w20m1f10,auto-recent@w20m2f10,auto-similar@w20m0f10,auto-similar@w20m1f10,auto-similar@w20m2f10`; stage 2: `run_auto.py --out results/run11s2-<domain> --domain <domain> --models haiku,hybrid --runs 2 --worlds today,learn,auto-similar@w20m1f10 --cap 4` | $7.51 + about $10 (finance's $4 cap mostly spent on streams that never finished) |
+| 11 | stage 1: `run_auto.py --out results/run11-<domain> --domain <domain> --models jev --runs 2 --worlds today,learn,auto-recent@w20m0f10,auto-recent@w20m1f10,auto-recent@w20m2f10,auto-similar@w20m0f10,auto-similar@w20m1f10,auto-similar@w20m2f10`; stage 2: `run_auto.py --out results/run11s2-<domain> --domain <domain> --models haiku,hybrid --runs 2 --worlds today,learn,auto-similar@w20m1f10 --cap 4` | $7.51 + about $9.95 (finance's $4 cap mostly spent on streams that never finished) |
+| 11b | `run_auto.py --out results/run11b-<domain> --domain <domain> --models hybrid --runs 2 --worlds fallback --cap 1.5` (engineering, people ops) | $1.54 |
+| **all runs** | | **about $43.00** |
+
+Costs are measured from the tokens each completed review used, at list prices. Streams that stopped partway (the
+TypeSafe credit stops in runs 9 and 11, finance's cap in run 11) spent a little more than is counted, except finance's
+stage 2, whose cap is counted in full.
 
 `summarize_scored.py results/<run>` rebuilds each summary. Gemini's partial run 4 (`results/run4-gemini`) hit its
 free tier's 500 requests a day; its run 8 ran on the paid tier.

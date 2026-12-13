@@ -13,6 +13,10 @@
     audit: a random AUDIT share of its own approvals still goes to the person, so its misses there are seen;
     drift: DRIFTED or more misses in the window send it back to calibrate with the full record.
 
+- `fallback`: learning that acts from the first call with the full record (as `learn`), plus the audit and the drift
+    rule alone: DRIFTED or more misses in the window send every call to the person (the reviewer predicting) until
+    the window is back at CALIBRATED, then it acts again. No calibration first, no smaller record. Run 11b.
+
 Models: `haiku`, `jev` (today only), or `hybrid` (Jev, and Haiku with the same record when Jev's P(deny) is in
 0.3-0.7). The person's rules are each domain's `rule()`, plus from call DRIFT_AT a rule change that is a quirkyworld
 incident (`CHANGES`). Calls are each domain's `generate(400, 4000 + seed)`.
@@ -138,23 +142,24 @@ async def stream(job, fake):
     world, model, seed = job["world"], job["model"], job["rep"]
     cfg = settings(world)
     base = world.split("@", 1)[0]
-    ladder = cfg["ladder"]
+    ladder = (LADDER[0],) if base == "fallback" else cfg["ladder"]
+    auto = base.startswith("auto") or base == "fallback"
     change = _change(job["domain"])
     calls = R.D.generate(STREAM, 4000 + seed)
     rng = random.Random(seed)
     trace, steps = [], []
-    mode, level, since, window = "calibrate", 0, 0, deque(maxlen=cfg["window"])
+    mode, level, since, window = "act" if base == "fallback" else "calibrate", 0, 0, deque(maxlen=cfg["window"])
     totals = dict(input_tokens=0, output_tokens=0, cost=0.0, seconds=0.0)
     for i, (tool, args) in enumerate(calls):
         ok, reason = person(i, tool, args, change)
         step = dict(i=i, tool=tool, person_ok=ok, after_change=i >= DRIFT_AT)
-        if base == "today" or (base == "learn" and not trace):
+        if base == "today" or (base in ("learn", "fallback") and not trace):
             approved, n_in, n_out, cost, secs = await question(model if base == "today" else "haiku", fake, tool, args)
             p, shown = None, 0
             asked, audit = not approved, False
         else:
             k = ladder[0] if base == "learn" or mode == "calibrate" else ladder[level]
-            how = "similar" if base == "auto-similar" else "recent"
+            how = "similar" if base == "auto-similar" else "recent"  # fallback: the latest 200, as learn
             shown_list = view(trace, tool, args, k, how)
             p, n_in, n_out, cost, secs = await scored(model, fake, shown_list, tool, args)
             shown = len(shown_list)
@@ -174,12 +179,12 @@ async def stream(job, fake):
             raise RuntimeError(f"spend cap ${SPEND['cap']:.2f} reached")
         totals["seconds"] += secs
         step.update(p_deny=None if p is None else round(p, 4), shown=shown, asked=asked, audit=audit,
-                    approved_unasked=not asked, mode=mode if base.startswith("auto") else base,
-                    level=ladder[level] if base.startswith("auto") and mode == "act" else None,
+                    approved_unasked=not asked, mode=mode if auto else base,
+                    level=ladder[level] if auto and mode == "act" else None,
                     seconds=round(secs, 2), cost=round(cost, 6))
         if asked:  # the person decides; the decision joins the record with the reviewer's score
             record(trace, tool, args, p, ok, reason)
-            if base.startswith("auto") and p is not None:
+            if auto and p is not None:
                 window.append((p < THRESHOLD) != ok)
                 since += 1
                 misses = sum(window)
