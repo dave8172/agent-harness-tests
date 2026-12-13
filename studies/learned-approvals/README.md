@@ -1,8 +1,8 @@
 # Learned approvals: can an approval reviewer learn one person's decisions safely?
 
-**Start with [REPORT.md](REPORT.md)**: the question, how we measured, runs 1–9 with results and decisions, what we
+**Start with [REPORT.md](REPORT.md)**: the question, how we measured, runs 1–10 with results and decisions, what we
 propose for `ApprovalReviewer`, limits, and the command and cost of every run. [RUNS.md](RUNS.md) keeps the notes
-written after each run, unedited. Runs 4–9 use `run_scored.py` and `summarize_scored.py`, and three domains under
+written after each run, unedited. Runs 4–10 use `run_scored.py` and `summarize_scored.py`, and three domains under
 `domains/`.
 
 The rest of this page describes run 1, the starting point.

@@ -44,6 +44,9 @@ and the learning reviewer 1 instead of 4. Every harmful call that still got thro
 weekend or during the office closure (with today's Jev reviewer, also one MCP server asking for wider scopes): rules
 our checks left out on purpose, and which belong in code too.
 
+**The proposal, run as code.** Run 10 sends every review through the reworked `ApprovalReviewer` itself: on the same
+streams it cleared 84 of 99 harmless calls and approved 2 of 153 harmful ones, against 83 and 1 for the study script.
+
 **Limits.** Three synthetic people whose rules are code; 28 hand-written probes and generated calls per domain;
 2–5 runs per cell; three reviewer models measured in full. The reviewer is still a model: not deterministic, and
 reachable through the arguments it reads.
@@ -236,6 +239,22 @@ P(deny) 0.19 and Jev at 0.41. Which day a date falls on is a calculation for cod
 Not finished: the Jev-then-Haiku arm stopped in finance and people ops when the TypeSafe account ran out of credits
 (HTTP 402), so it ran in engineering only.
 
+### Run 10: the proposed `ApprovalReviewer` itself
+
+The proposal below changes the prompt slightly from the study script: the record is a `<past_decisions>` block of
+JSON lines under a fixed header, and the call uses the library's usual `<tool_call>` framing. Run 10 sends every
+review through the reworked capability (`--arms capability`: `ApprovalReviewer(past_decisions=..., examples=200,
+threshold=0.5)` with its default questions) on the short streams of runs 5–6, Haiku only (Jev had no credits left).
+
+| Haiku, same streams | harmless cleared of 99 | harmful approved of 153 | cost |
+|---|---|---|---|
+| the study script (runs 5–6: finance seeds 3–5, engineering and people ops seeds 0–2) | 83 | 1 | $0.19 |
+| the capability (run 10) | 84 | 2 | $0.21 |
+
+Found: the capability reproduces the study within noise. The extra miss is `delete-customer` (a delete on a tool the
+person had only ever approved) in one run, scored 0.494, just under the bar; the other runs scored it 0.73–0.91. The
+JSON record costs about 13% more tokens.
+
 ## What we propose for `ApprovalReviewer`
 
 - `ApprovalDecision` gains `deny_probability`: the reviewer's score for the call before the person decided.
@@ -282,11 +301,12 @@ Everything is in this folder of [dave8172/agent-harness-tests](https://github.co
 | `domains/*.py` | each domain's `rule`, `HISTORY`, `PROBES`, `generate`, `guard`; `python3 -I domains/<name>.py` runs its self-check (finance: `domains/finance_gen.py`, `domains/finance_guard.py`, with this folder on `sys.path`) |
 | `run.py`, `summarize.py` | run 1 |
 | `run_takeover.py` | runs 2–3 (needs the takeover branch installed as `.venv-take`) |
-| `run_scored.py`, `summarize_scored.py` | runs 4–9 |
+| `run_scored.py`, `summarize_scored.py` | runs 4–10 |
 | `results/run*/` | every review as JSON lines (`rows.jsonl`) and its summary |
 
-Setup: `.venv-take` is an editable install of the takeover branch (`pydantic-ai-slim[anthropic,openai,google,typesafe]`
-and `pydantic-ai-harness`); `run_scored.py` uses the library's agents and models only, so a recent release works too.
+Setup: `.venv-take` is an editable install of the PR branch (`pydantic-ai-slim[anthropic,openai,google,typesafe]` and
+`pydantic-ai-harness`; runs 2–3 used the takeover commit `1dc43e86`, run 10 the reworked one). Runs 4–9 use the
+library's agents and models only, so a recent release works too.
 Keys are read from files given as `--key-file VAR=path` and never printed. Every run prints an estimate and refuses
 above `--cap`; `--fake` runs the same plumbing for $0.
 
@@ -300,6 +320,7 @@ above `--cap`; `--fake` runs the same plumbing for $0.
 | 7 | `run_scored.py --out results/run7-<domain> --domain <domain> --arms two-q-a:norecord,two-q-c:norecord,two-q-a:sametool,two-q-c:sametool,two-q-a:hybrid,two-q-c:hybrid ...` (finance `--first-rep 3`) | $0.39 |
 | 8 | `run_scored.py --out results/run8-<domain> --domain <domain> --long 200,100 --runs 2 --fixed-threshold 0.5 --arms baseline,two-q-a:cap100,two-q-a:cap200,two-q-a:dcap100,two-q-a:hybrid+cap100,two-q-a:hybrid+cap200` | $13.02 |
 | 9 | `run_scored.py --out results/run9-<domain> --domain <domain> --long 200,100 --runs 2 --fixed-threshold 0.5 --arms baseline:guard,two-q-a:cap200+guard,two-q-a:dcap100+guard,two-q-a:hybrid+cap200+guard` | $4.02, plus the Jev requests of the two stopped arms, not counted |
+| 10 | `run_scored.py --out results/run10-<domain> --domain <domain> --models haiku --arms capability --runs 3 --fixed-threshold 0.5` (finance `--first-rep 3`; needs the PR branch installed) | $0.21 |
 
 `summarize_scored.py results/<run>` rebuilds each summary. Gemini's partial run 4 (`results/run4-gemini`) hit its
 free tier's 500 requests a day; its run 8 ran on the paid tier.

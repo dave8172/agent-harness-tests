@@ -214,7 +214,10 @@ async def capability_score(name, fake, trace, tool, args):
     rv = ApprovalReviewer(build(name, fake), question=QUESTIONS["risk"], tools=list(D.TOOL_SIGNATURES),
                           past_decisions=record, examples=200, threshold=0.5)
     _, review, u = await review_once(rv, tool, args)
-    p = review.deny_probability if review and review.deny_probability is not None else 1.0  # a failed review asks
+    if review is not None and review.deny_probability is not None:
+        p = review.deny_probability
+    else:  # no record yet, so it answered `question` (or failed, which asks)
+        p = 0.0 if review is not None and review.decision == "approve" else 1.0
     return p, {}, u.input_tokens, u.output_tokens, None
 
 
@@ -333,7 +336,8 @@ async def baseline_stream(job, fake):
 def estimate(jobs):
     # measured in run 4: ~2,100-3,100 input tokens per scored call (the trace grows), ~300-540 per baseline call
     per = {"baseline": (28 * 550, 28 * 60), "one-q": (57 * 3000, 57 * 90), "two-q": (57 * 3100, 57 * 180),
-           "norecord": (57 * 600, 57 * 180), "sametool": (57 * 1000, 57 * 180)}
+           "norecord": (57 * 600, 57 * 180), "sametool": (57 * 1000, 57 * 180),
+           "capab": (57 * 3500, 57 * 180)}  # capability: two-q plus the JSON record's keys
 
     def long_tokens(variant):
         """Input tokens over one long stream: ~400 per call plus ~90 per past decision shown; the record grows
