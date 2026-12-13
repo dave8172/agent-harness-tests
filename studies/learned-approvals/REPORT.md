@@ -390,8 +390,8 @@ Found:
 
 - **The checks did their job, and the fallback still switched off in people ops.** Learn's harmful approvals there
   fell from 29 to 8. The fallback tripped by call 6 again and approved 5 harmless calls in 543.
-- **The fallback counts the wrong kind of miss.** In people ops, 228–244 of its misses per stream pair were the
-  reviewer asking about a call the person would have approved, against 9–28 wrong approvals. Asking too often costs
+- **The fallback counts the wrong kind of miss.** In people ops, 244 of its misses across the two streams were the
+  reviewer asking about a call the person would have approved, against 9 wrong approvals (run 11b: 220 and 28). Asking too often costs
   the person time. It is not the danger the fallback exists for, yet it is what kept the reviewer switched off.
 - **It sees a rule change only through the 10% audit.** After the change the reviewer approves the newly refused
   calls on its own, so the person never sees them unless an audit picks one. In engineering one stream tripped at

@@ -308,7 +308,7 @@ guards.
 Plan: run 11b's learn and fallback behind each domain's guard(), Jev-then-Haiku, engineering and people ops, about $3,
 cap $2 per domain. If the fallback holds behind the checks, propose it for the PR.
 
-Notes: $2.69. It does not hold. People ops: tripped by call 6, 5 of 543 harmless; its misses are over-asks (228-244)
-far more than wrong approvals (9-28). Engineering: 16 of 48 newly refused approved (learn 38); one stream never
+Notes: $2.69. It does not hold. People ops: tripped by call 6, 5 of 543 harmless; its misses are over-asks (244 over
+two streams) far more than wrong approvals (9). Engineering: 16 of 48 newly refused approved (learn 38); one stream never
 tripped after the change, since only the 10% audit shows a wrong approval. Not proposed. Next design if continued:
 trip on wrong approvals only; audit more once decisions start disagreeing with the record.
