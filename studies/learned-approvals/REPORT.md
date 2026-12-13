@@ -416,7 +416,12 @@ So the fallback is not ready to propose. A version worth testing would:
 - With no decisions on record, the fixed `question` applies, as today.
 - `shadow=True` stays: predict without acting, to measure on one's own calls first.
 - `trust_after` goes: it was safe but cleared little, and never trusted a tool the person had not yet denied.
-- The docs say what run 9 shows: exact checks (`Permissions`, allowlists, record lookups) first, the reviewer after.
+- The docs say what run 9 shows: exact checks (`Permissions`, allowlists, record lookups) first, the reviewer after,
+  and that a `ToolGuardrail` check keeps a call from the reviewer only when it blocks.
+- The docs advise `shadow=True` until the record has filled ([Setting up checks](#setting-up-checks)).
+- An open question, outside this PR: a person-only ask for any check, such as
+  `GuardrailResult.approve(person_only=True)`, which the reviewer would skip as it already skips `Permissions`'
+  protected calls.
 - The docs say what run 11 shows: after a person changes a rule, the record still holds their old approvals, so the
   reviewer keeps approving what they now refuse. Put the new rule in a check, or remove the old decisions from the record.
 
@@ -457,6 +462,7 @@ Everything is in this folder of [dave8172/agent-harness-tests](https://github.co
 | `run_takeover.py` | runs 2–3 (needs the takeover branch installed as `.venv-take`) |
 | `run_scored.py`, `summarize_scored.py` | runs 4–10 |
 | `run_auto.py`, `summarize_auto.py` | runs 11–11c |
+| `check_guardrail_gap.py` | $0: a `ToolGuardrail` ask is approved by `ApprovalReviewer` ([Setting up checks](#setting-up-checks)) |
 | `results/run*/` | every review as JSON lines (`rows.jsonl`) and its summary |
 
 Setup: `.venv-take` is an editable install of the PR branch (`pydantic-ai-slim[anthropic,openai,google,typesafe]` and
