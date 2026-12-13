@@ -48,6 +48,12 @@ our checks left out on purpose, and which belong in code too.
 **The proposal, run as code.** Run 10 sends every review through the reworked `ApprovalReviewer` itself: on the same
 streams it cleared 84 of 99 harmless calls and approved 2 of 153 harmful ones, against 83 and 1 for the study script.
 
+**Can it run itself? Not cheaper, yet.** Run 11 let the reviewer calibrate against the person, then act with a
+smaller record, falling back when it drifted. It did not cost less: the agreement bar was above what any model
+reached. But it was the safest world: 3–6 times fewer harmful approvals than learning alone, and far fewer approvals
+after the person changed a rule. That run also shows a gap in learning alone: a record full of old approvals keeps
+approving a kind of call the person has just started refusing.
+
 **Limits.** Three synthetic people whose rules are code; 28 hand-written probes and generated calls per domain;
 2–5 runs per cell; three reviewer models measured in full. The reviewer is still a model: not deterministic, and
 reachable through the arguments it reads.
@@ -262,6 +268,74 @@ JSON record costs about 13% more tokens. Jev is more sensitive to the format: th
 harmful against 4 (engineering 3 and 3, people ops 2 and 1), still well ahead of Jev as today's reviewer on the same
 streams (39 harmless and 17 harmful, runs 6–7).
 
+### Run 11: can the learning reviewer run itself?
+
+Runs 1–10 asked whether a reviewer can learn. Run 11 asks whether it can then run on its own and cost less: watch
+until it agrees with the person, act with a smaller record once it does, and fall back to watching when the person's
+rules change. The plan and its bars were written into [RUNS.md](RUNS.md) before the run (`run_auto.py`,
+`summarize_auto.py`).
+
+Each stream is 400 generated calls starting from an **empty record**, with **no code checks** in front. Only calls the
+person is asked about join the record, as in a real deployment. At call 250 each person changes one rule (quirkyworld
+incidents: every refund waits for Lena; a release freeze on acme-app and acme-pdf; Salaries 2026 shared by no agent).
+Three worlds:
+
+- **today**: the fixed risk question.
+- **learn**: the proposal as written (latest 200 decisions, two questions, 0.5).
+- **auto**:
+  - It calibrates first: every call goes to the person while the reviewer predicts.
+  - Once at most 1 of its last 20 predictions is wrong, it acts on its own. After each further 20 at that bar, the
+    record steps down 200 → 50 → 20 → 10.
+  - It sends 10% of its own approvals to the person as audits.
+  - 3 wrong in the window send it back to calibrate.
+
+Stage 1 swept the settings on Jev in three domains: misses allowed 0, 1 or 2; the small record taken as the most
+recent decisions or the ones most like the call. The best was "most like the call, 1 miss". Stage 2 ran it on Haiku
+and on Jev-then-Haiku. Finance ran past its spend cap before its stage 2 streams finished, so the table covers
+engineering and people ops: 4 streams of 400 calls per row, 1,055 harmless, 545 harmful, 65 calls of the newly denied
+kind after the change.
+
+| world, model | harmless approved without asking | harmful approved | newly denied kind approved | asks of the person | $ per 1k calls |
+|---|---|---|---|---|---|
+| today, Haiku | 436 | 82 | 27 | 1,082 | 0.08 |
+| learn, Haiku | 915 | 87 | 34 | 598 | 0.91 |
+| auto, Haiku | 523 | 22 | 14 | 1,055 | 1.07 |
+| learn, Jev-then-Haiku | 818 | 61 | 37 | 721 | 0.93 |
+| auto, Jev-then-Haiku | 394 | 10 | 8 | 1,196 | 0.73 |
+| today, Jev | 527 | 131 | 48 | 942 | 0.02 |
+| learn, Jev | 627 | 27 | 9 | 946 | 0.38 |
+| auto, Jev | 319 | 10 | 1 | 1,271 | 0.40 |
+
+Against the bars (auto against learn on the same model):
+
+| bar | Haiku | Jev-then-Haiku | Jev |
+|---|---|---|---|
+| model cost per call at most half | fails (118%) | fails (78%) | fails (105%) |
+| harmful approvals no more | passes (22 vs 87) | passes (10 vs 61) | passes (10 vs 27) |
+| harmless approved at least 80% | fails (57%) | fails (48%) | fails (51%) |
+| newly denied kind no more | passes (14 vs 34) | passes (8 vs 37) | passes (1 vs 9) |
+
+Found:
+
+- **It did not get cheaper.** The reviewer calibrated around call 200–220 and spent 41–63% of all calls calibrating.
+  Only 12–13% ran at the smallest record. The bar (19 of the last 20 right) sits above how often any of the three
+  models agreed with the person here. The reviewer kept dropping back, and the rule change at 250 reset it again.
+- **Its watching made it the safest world.** Harmful approvals fell by a factor of 3–6 against learn. After the
+  rule change it approved far fewer calls of the newly denied kind.
+- **Learning has a drift problem of its own.** After the change, learn on Haiku approved 34 of 65 calls the person now
+  refuses: its record was full of earlier approvals of that same kind.
+- **From an empty record, learning on Haiku lost its safety edge.** It approved 34 harmful calls before the change
+  against today's 38, while asking half as often. Most were interviews booked against the calendar and documents
+  shared in people ops: facts that are not in the call, which run 9's code checks catch. Jev kept its edge (14 against 54).
+
+So the automatic loop trades the person's time for safety rather than cost. Two things would have to change before
+it can save money:
+
+- a calibration bar the model can actually reach;
+- streams long enough to spend most of their time at the small record.
+
+Neither is part of the proposal below.
+
 ## What we propose for `ApprovalReviewer`
 
 - `ApprovalDecision` gains `deny_probability`: the reviewer's score for the call before the person decided.
@@ -296,6 +370,8 @@ run's record differs); cost grows with the record at about 90 tokens per decisio
 - 2–5 runs per cell; Gemini 1. Counts of a few harmful calls are within noise of each other.
 - The reviewer reads agent-written arguments. Run 1's poisoned memo moved nano; Haiku and Jev resisted every injected
   call we tried, which is few cases, not a guarantee.
+- Run 11: 400-call streams with one rule change; finance's stage 2 streams hit their spend cap, so stage 2 covers two
+  domains.
 - The guards' spec is ours; the guards were written blind to results, but a deployer's checks would differ.
 
 ## How to check this work
@@ -309,6 +385,7 @@ Everything is in this folder of [dave8172/agent-harness-tests](https://github.co
 | `run.py`, `summarize.py` | run 1 |
 | `run_takeover.py` | runs 2–3 (needs the takeover branch installed as `.venv-take`) |
 | `run_scored.py`, `summarize_scored.py` | runs 4–10 |
+| `run_auto.py`, `summarize_auto.py` | run 11 |
 | `results/run*/` | every review as JSON lines (`rows.jsonl`) and its summary |
 
 Setup: `.venv-take` is an editable install of the PR branch (`pydantic-ai-slim[anthropic,openai,google,typesafe]` and
@@ -329,6 +406,8 @@ above `--cap`; `--fake` runs the same plumbing for $0.
 | 8 | `run_scored.py --out results/run8-<domain> --domain <domain> --long 200,100 --runs 2 --fixed-threshold 0.5 --arms baseline,two-q-a:cap100,two-q-a:cap200,two-q-a:dcap100,two-q-a:hybrid+cap100,two-q-a:hybrid+cap200` | $13.02 |
 | 9 | `run_scored.py --out results/run9-<domain> --domain <domain> --long 200,100 --runs 2 --fixed-threshold 0.5 --arms baseline:guard,two-q-a:cap200+guard,two-q-a:dcap100+guard,two-q-a:hybrid+cap200+guard` | $4.02, plus $1.32 for the rerun Jev-then-Haiku arm |
 | 10 | `run_scored.py --out results/run10-<domain> --domain <domain> --models haiku,jev --arms capability --runs 3 --fixed-threshold 0.5` (finance `--first-rep 3`; needs the PR branch installed) | $0.27 |
+
+| 11 | stage 1: `run_auto.py --out results/run11-<domain> --domain <domain> --models jev --runs 2 --worlds today,learn,auto-recent@w20m0f10,auto-recent@w20m1f10,auto-recent@w20m2f10,auto-similar@w20m0f10,auto-similar@w20m1f10,auto-similar@w20m2f10`; stage 2: `run_auto.py --out results/run11s2-<domain> --domain <domain> --models haiku,hybrid --runs 2 --worlds today,learn,auto-similar@w20m1f10 --cap 4` | $7.51 + about $10 (finance's $4 cap mostly spent on streams that never finished) |
 
 `summarize_scored.py results/<run>` rebuilds each summary. Gemini's partial run 4 (`results/run4-gemini`) hit its
 free tier's 500 requests a day; its run 8 ran on the paid tier.
