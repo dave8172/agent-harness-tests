@@ -312,3 +312,13 @@ Notes: $2.69. It does not hold. People ops: tripped by call 6, 5 of 543 harmless
 two streams) far more than wrong approvals (9). Engineering: 16 of 48 newly refused approved (learn 38); one stream never
 tripped after the change, since only the 10% audit shows a wrong approval. Not proposed. Next design if continued:
 trip on wrong approvals only; audit more once decisions start disagreeing with the record.
+
+## Run 12 (plan given in chat before the run, notes after)
+
+Plan: Douwe's question on #17266, accuracy against the number of past decisions. Run 8's streams and seeds with the
+record cut to 0, 10, 25 and 50 (100 and 200 are run 8's), Haiku and Jev, 3 domains; estimate about $1.80, his OK, cap $3.
+`run_scored.py` fix first: `cap0` showed the whole record (`trace[-0:]`), now shows none.
+
+Notes: $2.87 (the estimate left out the 200 setup reviews). Stopped once after finance and engineering; people ops run
+after, its Jev cells on `.venv-take` (the first try failed on the missing TypeSafe SDK; those 8 error rows, $0, stay in
+`rows.jsonl`). Haiku at 10 decisions: 32 harmful of 180 against today's 19; from 25 better than today on both bars.

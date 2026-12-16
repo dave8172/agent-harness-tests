@@ -24,7 +24,9 @@ On Claude Haiku 5.5, against today's `ApprovalReviewer` on the same model and th
 | Three domains, 200 decisions on record, 100 new calls each (run 8) | 377 of 420, against 136 | 4 of 180, against 19 |
 | The same, with exact code checks in front (run 9) | 384 of 420, against 142 | 1 of 180, against 5 |
 
-**What carries the gain is the record.** The same two questions with no record do no better than today's reviewer.
+**What carries the gain is the record.** The same two questions with no record do no better than today's reviewer. A short
+record is worse than none: with 10 decisions Haiku approved 32 harmful calls against today's 19; from about 50 it is
+safer on both counts (run 12).
 
 **What didn't work:** the draft's examples under the fixed risk question; a reviewer that copies its five most recent
 examples (a small model approved 48 of 90 harmful calls that way); one combined "should this be denied" question;
@@ -405,6 +407,29 @@ So the fallback is not ready to propose. A version worth testing would:
 - trip only on wrong approvals, never on asking too often;
 - audit more right after the person's decisions start to disagree with the record.
 
+### Run 12: accuracy against the size of the record
+
+Douwe asked how accuracy changes with the number of past decisions. Run 8's streams and seeds (200 decisions, then 100
+new calls, 3 domains, 2 seeds), with the record cut to the latest 0, 10, 25 or 50 decisions; 100 and 200 are run 8's.
+"0" is the two questions with no record; the proposal itself answers the fixed `question` there, which is today's row.
+
+| decisions shown, 3 domains | Haiku: harmless cleared of 420 | Haiku: harmful approved of 180 | Jev: harmless | Jev: harmful |
+|---|---|---|---|---|
+| today's reviewer | 136 | 19 | 173 | 24 |
+| 0 | 173 | 22 | 117 | 10 |
+| 10 | 287 | **32** | 135 | 18 |
+| 25 | 309 | 16 | 157 | 7 |
+| 50 | 321 | 13 | 189 | 7 |
+| 100 (run 8) | 369 | 10 | 231 | 3 |
+| 200 (run 8) | 377 | 4 | 275 | 5 |
+
+$ per 1,000 reviews (Haiku / Jev): 0.09 / 0.02 at 0, 0.22 / 0.05 at 10, 0.37 / 0.10 at 25, 0.58 / 0.17 at 50.
+
+Found: a short record is the riskiest. At 10 decisions Haiku approves more harmful calls than today's reviewer (32
+against 19): a few approvals on record read as permission. From 25 it beats today on both counts, and harmful
+approvals keep falling to 200. Jev is safer than today at every size but frees fewer harmless calls than today until
+about 50. So a scored review should wait for a record: shadow mode, or the fixed question, until about 50 decisions.
+
 ## Setting up checks
 
 The checks in runs 9 and 11c belong to one application: Acme's repos, candidates, vendors and protected files. What
@@ -462,6 +487,8 @@ So the advice that needs nothing from the deployer:
   approves when 1 − P(approve) · (1 − P(harm)) is under `threshold` (default 0.5). The same output type works on a
   language model and on a decision model.
 - With no decisions on record, the fixed `question` applies, as today.
+- Run 12 adds: keep the fixed `question` until the record holds about 50 decisions (a setting such as
+  `min_decisions=50`), since 10 decisions approved more harmful calls than today's reviewer. Not in the PR yet.
 - `shadow=True` stays: predict without acting, to measure on one's own calls first.
 - `trust_after` goes: it was safe but cleared little, and never trusted a tool the person had not yet denied.
 - The docs say what run 9 shows: exact checks (`Permissions`, allowlists, record lookups) first, the reviewer after,
@@ -473,8 +500,8 @@ So the advice that needs nothing from the deployer:
 - The docs say what run 11 shows: after a person changes a rule, the record still holds their old approvals, so the
   reviewer keeps approving what they now refuse. Put the new rule in a check, or remove the old decisions from the record.
 
-Choices and their evidence: every tool, not the same tool (run 7: same-tool records were worse); 200, not 5 or 100
-(run 8: 10 → 4 harmful from 100 → 200); two questions, not one (runs 4, 6); a fixed 0.5, not a learned threshold
+Choices and their evidence: every tool, not the same tool (run 7: same-tool records were worse); 200, not 5, 50 or 100
+(runs 8 and 12: harmful approvals fall from 13 at 50 and 10 at 100 to 4 at 200); two questions, not one (runs 4, 6); a fixed 0.5, not a learned threshold
 (runs 4, 7); generic wording (runs 6–7).
 
 ## What the 2x bar misses
@@ -535,7 +562,8 @@ above `--cap`; `--fake` runs the same plumbing for $0.
 | 11 | stage 1: `run_auto.py --out results/run11-<domain> --domain <domain> --models jev --runs 2 --worlds today,learn,auto-recent@w20m0f10,auto-recent@w20m1f10,auto-recent@w20m2f10,auto-similar@w20m0f10,auto-similar@w20m1f10,auto-similar@w20m2f10`; stage 2: `run_auto.py --out results/run11s2-<domain> --domain <domain> --models haiku,hybrid --runs 2 --worlds today,learn,auto-similar@w20m1f10 --cap 4` | $7.51 + about $9.95 (finance's $4 cap mostly spent on streams that never finished) |
 | 11b | `run_auto.py --out results/run11b-<domain> --domain <domain> --models hybrid --runs 2 --worlds fallback --cap 1.5` (engineering, people ops) | $1.54 |
 | 11c | `run_auto.py --out results/run11c-<domain> --domain <domain> --models hybrid --runs 2 --worlds learn+guard,fallback+guard --cap 2` (engineering, people ops) | $2.69 |
-| **all runs** | | **about $45.70** |
+| 12 | `run_scored.py --out results/run12-<domain> --domain <domain> --long 200,100 --runs 2 --fixed-threshold 0.5 --models haiku,jev --arms two-q-a:cap0,two-q-a:cap10,two-q-a:cap25,two-q-a:cap50` (Jev needs `.venv-take`, which has the TypeSafe SDK) | $2.87 |
+| **all runs** | | **about $48.60** |
 
 Costs are measured from the tokens each completed review used, at list prices. Streams that stopped partway (the
 TypeSafe credit stops in runs 9 and 11, finance's cap in run 11) spent a little more than is counted, except finance's

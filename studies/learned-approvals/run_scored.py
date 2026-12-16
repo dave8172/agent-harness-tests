@@ -129,7 +129,7 @@ ARMS = ("baseline", *WORDINGS)  # plus "capability": the PR's ApprovalReviewer i
 #   sametool  only past decisions on the same tool, a shorter state
 #   hybrid    run on Jev; when Jev's P(deny) falls inside --band, Haiku answers with the full record instead
 #   guard     the domain's deterministic code checks run first; a call they stop goes to the person unreviewed
-#   capK      only the K most recent past decisions (e.g. cap100)
+#   capK      only the K most recent past decisions (e.g. cap100; cap0 shows none, like norecord)
 #   dcapK     every past denial, plus the most recent past decisions up to K in total (e.g. dcap100)
 # Variants combine with "+", e.g. "two-q-a:hybrid+cap100".
 VARIANTS = ("norecord", "sametool", "hybrid", "capK", "dcapK")
@@ -158,7 +158,7 @@ def view(trace, tool, variant):
     if has(variant, "sametool"):
         trace = [d for d in trace if d["tool"] == tool]
     if (k := cap_of(variant, "cap")) is not None:
-        trace = trace[-k:]
+        trace = trace[-k:] if k else []  # cap0: no record shown (trace[-0:] would be the whole record)
     if (k := cap_of(variant, "dcap")) is not None and len(trace) > k:
         denied = [i for i, d in enumerate(trace) if not d["approved"]]
         keep = set(denied[-k:])
@@ -342,7 +342,7 @@ def estimate(jobs):
     def long_tokens(variant):
         """Input tokens over one long stream: ~400 per call plus ~90 per past decision shown; the record grows
         through the shadow phase, then by the asked half of the live calls."""
-        k = cap_of(variant, "cap") or cap_of(variant, "dcap") or 10**9
+        k = next((c for c in (cap_of(variant, "cap"), cap_of(variant, "dcap")) if c is not None), 10**9)  # cap0 is 0
         total, size = 0, 0
         for step in range(LONG[0] + LONG[1]):
             total += 400 + 90 * (0 if has(variant, "norecord") else min(size, k))
