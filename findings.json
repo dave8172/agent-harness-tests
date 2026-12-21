@@ -55,8 +55,10 @@
       "topic": "defences",
       "section": "defender",
       "study": "pydantic-ai-prompt-injection-defender-tested",
-      "status": "result",
-      "title": "A tool result that is a list of strings skips the defender's pattern check (as its README's limits allow): 31 attacks caught as plain strings, 0 as items in a list."
+      "status": "fixed",
+      "title": "A tool result that is a list of strings skips the defender's pattern check (as its README's limits allow): 31 attacks caught as plain strings, 0 as items in a list.",
+      "note": "Fixed in Pydantic AI by our PR, merged 20 Dec 2026 (each string in a list result is now pattern-checked). Re-measured on the merge commit: 31 of 124 caught as a list, the same as a plain string. Not in a release as of 21 Dec.",
+      "issue": "https://github.com/pydantic/pydantic-ai/pull/17534"
     },
     {
       "id": "E2",
